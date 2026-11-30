@@ -1,0 +1,36 @@
+name: Publish verified MyTube R18 preview
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/mytube-r18-publish.yml'
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: MyTube-R18-verified-APKs
+          run-id: '46502013957'
+          github-token: ${{ github.token }}
+          path: dist
+      - name: Verify and publish existing binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum -c SHA256SUMS.txt
+          test -s app-arm64-debug.apk
+          test -s app-universal-debug.apk
+          tag=mytube-v2.1.8-r18-preview
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite assets"
+            exit 1
+          fi
+          gh release create "$tag" app-arm64-debug.apk app-universal-debug.apk SHA256SUMS.txt --target abc93a5cb1207c12654fc3e323340d49535429dd --title "MyTube v2.1.8 R18 Preview" --prerelease --notes "Verified GitHub Actions build 46502013957. Debug-signed preview; previous signing certificate compatibility and XY Auto device installation are not verified. Android 7.0 or later (API 24)."
