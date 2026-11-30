@@ -38,6 +38,32 @@ jobs:
           "$manager" --version
           echo "$(dirname "$manager")" >> "$GITHUB_PATH"
           "$manager" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-36" "platforms;android-35" "build-tools;36.0.0" "build-tools;35.0.0"
+      - name: Repair verified R18 Kotlin scope error
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, pathlib, re
+          p = pathlib.Path(os.environ["PROJECT_ROOT"]) / "app/src/main/java/com/drivedeck/tubedeck/ui/screens/DriveDeckScreen.kt"
+          lines = p.read_text(encoding="utf-8").splitlines(keepends=True)
+          i = 1402
+          print("Compiler diagnostic context:")
+          for n in range(max(0,i-20), min(len(lines),i+10)):
+              print(f"{n+1}: {lines[n].rstrip()}")
+          assert len(lines) > i and re.search(r'(?<![\w.])maxWidth\b',lines[i]), "Expected R18 compiler anchor not found"
+          assert any("BoxWithConstraints" in line for line in lines[:i]), "Expected outer constraints scope not found"
+          lines[i], count = re.subn(r'(?<![\w.])maxWidth\b', 'this@BoxWithConstraints.maxWidth', lines[i], count=1)
+          assert count == 1
+          p.write_text("".join(lines),encoding="utf-8")
+          print("Patched:",lines[i].rstrip())
+          PY
+      - name: Prepare debug signing key
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" -storetype JKS
+          fi
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
       - name: Build configured Android APK variants
         run: |
           set -euo pipefail
