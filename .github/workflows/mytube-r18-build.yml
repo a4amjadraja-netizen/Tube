@@ -33,8 +33,11 @@ jobs:
         run: |
           set -euo pipefail
           echo "SDK: $ANDROID_HOME"
-          sdkmanager --version
-          sdkmanager "platform-tools" "platforms;android-36" "platforms;android-35" "build-tools;36.0.0" "build-tools;35.0.0"
+          manager="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)"
+          test -x "$manager"
+          "$manager" --version
+          echo "$(dirname "$manager")" >> "$GITHUB_PATH"
+          "$manager" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-36" "platforms;android-35" "build-tools;36.0.0" "build-tools;35.0.0"
       - name: Build configured Android APK variants
         run: |
           set -euo pipefail
