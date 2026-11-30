@@ -18,7 +18,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - name: Extract source
         run: |
           set -euo pipefail
@@ -31,7 +30,11 @@ jobs:
           echo "PROJECT_ROOT=$root" >> "$GITHUB_ENV"
           find "$root" -maxdepth 3 -name '*gradle*'
       - name: Install SDK
-        run: sdkmanager "platform-tools" "platforms;android-36" "platforms;android-35" "build-tools;36.0.0" "build-tools;35.0.0"
+        run: |
+          set -euo pipefail
+          echo "SDK: $ANDROID_HOME"
+          sdkmanager --version
+          sdkmanager "platform-tools" "platforms;android-36" "platforms;android-35" "build-tools;36.0.0" "build-tools;35.0.0"
       - name: Build configured Android APK variants
         run: |
           set -euo pipefail
