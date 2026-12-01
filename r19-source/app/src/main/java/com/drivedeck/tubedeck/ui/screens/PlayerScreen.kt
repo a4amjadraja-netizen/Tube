@@ -34,6 +34,8 @@ import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -540,8 +542,8 @@ fun WebPlayer(
 
             AnimatedVisibility(
                 visible = downloadActionsVisible && (onDownloadVideo != null || onDownloadPlaylist != null),
-                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+                enter = if (LocalDeckVisuals.current.motion) slideInVertically(initialOffsetY = { it }) + fadeIn() else EnterTransition.None,
+                exit = if (LocalDeckVisuals.current.motion) slideOutVertically(targetOffsetY = { it }) + fadeOut() else ExitTransition.None,
                 modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 68.dp, end = 12.dp)
             ) {
                 DownloadActionStrip(onDownloadVideo, onDownloadPlaylist)
@@ -2483,8 +2485,8 @@ fun NativeExoPlayer(
 
             androidx.compose.animation.AnimatedVisibility(
                 visible = showPlaybackModeCards && !inPictureInPicture,
-                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+                enter = if (LocalDeckVisuals.current.motion) slideInVertically(initialOffsetY = { it }) + fadeIn() else EnterTransition.None,
+                exit = if (LocalDeckVisuals.current.motion) slideOutVertically(targetOffsetY = { it }) + fadeOut() else ExitTransition.None,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(
@@ -6132,7 +6134,7 @@ private fun FadeVisibility(
     visible: Boolean,
     content: @Composable () -> Unit
 ) {
-    AnimatedVisibility(visible = visible, enter = fadeIn(), exit = fadeOut()) {
+    AnimatedVisibility(visible = visible, enter = if (LocalDeckVisuals.current.motion) fadeIn() else EnterTransition.None, exit = if (LocalDeckVisuals.current.motion) fadeOut() else ExitTransition.None) {
         content()
     }
 }

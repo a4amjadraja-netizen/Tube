@@ -121,6 +121,9 @@ private fun SearchWorkspace(
     onClearRecentSearches: () -> Unit, placeholder: String, tvMode: Boolean, searchStyle: TextStyle
 ) {
     val context = LocalContext.current
+    val profile = LocalDeckThemeProfile.current
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    val viewport = DeckVisualPolicy.viewport(configuration.screenWidthDp, configuration.screenHeightDp, tvMode, profile.surfaceStyle == DeckSurfaceStyle.AUTOMOTIVE)
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     val requester = remember { FocusRequester() }
@@ -187,7 +190,7 @@ private fun SearchWorkspace(
     Surface(Modifier.fillMaxSize(), color = TubeDeckBackground) {
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding(),
             contentAlignment = Alignment.TopCenter) {
-            BoxWithConstraints(Modifier.widthIn(max = 640.dp).fillMaxWidth().fillMaxHeight()) {
+            BoxWithConstraints(Modifier.widthIn(max = DeckVisualPolicy.searchWidth(viewport).dp).fillMaxWidth().fillMaxHeight()) {
               val wide = SearchLayoutPolicy.showWorkspaceVoice(maxWidth.value.toInt())
               val showClear = SearchLayoutPolicy.showWorkspaceClear(maxWidth.value.toInt())
               Column(Modifier.fillMaxSize()) {

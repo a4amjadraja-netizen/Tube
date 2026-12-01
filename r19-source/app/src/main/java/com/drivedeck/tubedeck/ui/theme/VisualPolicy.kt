@@ -8,7 +8,27 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 data class DeckVisuals(val motion: Boolean = true, val ambient: Boolean = false, val performance: String = "Balanced")
 val LocalDeckVisuals = compositionLocalOf { DeckVisuals() }
+enum class DeckViewport { PHONE, LANDSCAPE, TABLET, TV, AUTOMOTIVE }
 object DeckVisualPolicy {
+    fun viewport(width: Int, height: Int, tv: Boolean, car: Boolean): DeckViewport = when {
+        car -> DeckViewport.AUTOMOTIVE
+        tv -> DeckViewport.TV
+        minOf(width,height) >= 600 -> DeckViewport.TABLET
+        width > height -> DeckViewport.LANDSCAPE
+        else -> DeckViewport.PHONE
+    }
+    fun searchWidth(viewport: DeckViewport): Int = when(viewport) {
+        DeckViewport.TV -> 900
+        DeckViewport.TABLET -> 800
+        DeckViewport.AUTOMOTIVE -> 720
+        DeckViewport.LANDSCAPE -> 720
+        DeckViewport.PHONE -> 640
+    }
+    fun cardGap(profile: DeckThemeProfile, viewport: DeckViewport): Int =
+        if (viewport == DeckViewport.AUTOMOTIVE) profile.contentGapDp.coerceIn(6,10)
+        else if (viewport == DeckViewport.TABLET || viewport == DeckViewport.TV) (profile.contentGapDp + 4).coerceAtMost(24)
+        else profile.contentGapDp
+
     fun performance(requested: String, lowRam: Boolean, car: Boolean, lowResource: Boolean): String =
         if (lowResource) "Performance" else when (requested) {
             "Performance", "Balanced", "Premium" -> requested

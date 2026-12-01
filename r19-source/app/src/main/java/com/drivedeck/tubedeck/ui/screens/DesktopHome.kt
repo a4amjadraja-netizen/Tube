@@ -30,6 +30,7 @@ import com.drivedeck.tubedeck.auth.GoogleAccountProfile
 import com.drivedeck.tubedeck.data.model.HomeVideo
 import com.drivedeck.tubedeck.data.model.OfflineMedia
 import com.drivedeck.tubedeck.ui.components.GoogleAccountButton
+import com.drivedeck.tubedeck.ui.components.DeckLoadingCard
 import com.drivedeck.tubedeck.ui.components.SearchAssistField
 import com.drivedeck.tubedeck.ui.components.tvInputHighlight
 import com.drivedeck.tubedeck.ui.theme.*
@@ -112,6 +113,9 @@ internal fun DesktopHome(
     }
     BoxWithConstraints(modifier.fillMaxSize().deckBackdrop()) {
         val viewportWidth = maxWidth
+        val deckProfile = LocalDeckThemeProfile.current
+        val viewport = DeckVisualPolicy.viewport(maxWidth.value.toInt(), maxHeight.value.toInt(), false, deckProfile.surfaceStyle == DeckSurfaceStyle.AUTOMOTIVE)
+        val gap = DeckVisualPolicy.cardGap(deckProfile, viewport).dp
         val inline = !mobile && SearchLayoutPolicy.inlineDesktopSearch(viewportWidth.value.toInt())
         val columns = if (mobile) YouTubeHomeLayoutPolicy.mobileColumns(viewportWidth.value.toInt()) else DesktopLayoutPolicy.columns(viewportWidth.value.toInt())
         Column(Modifier.fillMaxSize()) {
@@ -164,9 +168,10 @@ internal fun DesktopHome(
             } else {
                 val waiting = if (searching) searchStatus == "Loading" else if (active == "Live") liveStatus == "Loading" else sourceFeeds.any { it.first in loading }
                 LazyVerticalGrid(columns = GridCells.Fixed(if (searching) 1 else columns), state = gridState, modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding = PaddingValues(start = if (mobile && (if (searching) viewportWidth < 560.dp else columns == 1)) 0.dp else 12.dp, end = if (mobile && (if (searching) viewportWidth < 560.dp else columns == 1)) 0.dp else 12.dp, top = 8.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(if (mobile) 24.dp else 22.dp)) {
+                    contentPadding = PaddingValues(start = if (mobile && (if (searching) viewportWidth < 560.dp else columns == 1)) 0.dp else 12.dp, end = if (mobile && (if (searching) viewportWidth < 560.dp else columns == 1)) 0.dp else 12.dp, top = 8.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(if (deckProfile.name.startsWith("YouTube")) 16.dp else gap), verticalArrangement = Arrangement.spacedBy(if (deckProfile.name.startsWith("YouTube")) (if (mobile) 24.dp else 22.dp) else gap + 6.dp)) {
                     items(videos, key = { it.videoId }) { video -> DesktopVideoCard(video, searching && SearchLayoutPolicy.horizontalResults(viewportWidth.value.toInt()), mobile && (if (searching) viewportWidth < 560.dp else columns == 1), searchResult = searching) { open(video) } }
-                    if (waiting) item(span = { GridItemSpan(maxLineSpan) }) { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                    if (waiting && videos.isEmpty()) items(if (searching) 2 else columns * 2) { DeckLoadingCard() }
+                    else if (waiting) item(span = { GridItemSpan(maxLineSpan) }) { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                     if (searching && searchCanLoadMore && !waiting) item(span = { GridItemSpan(maxLineSpan) }) {
                         Column {
                             if (searchStatus.isNotBlank() && videos.isNotEmpty()) Text(searchStatus, color = TubeDeckTextSecondary, fontSize = 12.sp)

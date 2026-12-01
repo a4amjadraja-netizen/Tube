@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -383,7 +384,7 @@ fun SettingsScreen(
                     Column(Modifier.fillMaxWidth().padding(12.dp)) {
                         Text("LIVE PREVIEW", color = TubeDeckActionText, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Text(studioProfile.displayName, color = TubeDeckTextPrimary, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                        ThemeLayoutPreview(studioProfile.copy(accentArgb = themeAccentArgb), expanded = true)
+                        ThemeLayoutPreview(studioProfile.copy(accentArgb = themeAccentArgb, backgroundArgb = TubeDeckBackground.toArgb().toLong() and 0xFFFFFFFFL, textArgb = TubeDeckTextPrimary.toArgb().toLong() and 0xFFFFFFFFL), expanded = true)
                     }
                 }
                 TextButton(onClick = { showLegacyThemes = !showLegacyThemes }) { Text(if (showLegacyThemes) "Show featured themes only" else "Show all themes") }

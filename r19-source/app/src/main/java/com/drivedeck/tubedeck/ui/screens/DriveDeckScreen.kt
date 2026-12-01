@@ -1639,7 +1639,8 @@ private fun VideoTileCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier.tvInputHighlight().clickable(onClick = onClick)) {
+    val profile = LocalDeckThemeProfile.current
+    Column(modifier = modifier.tvInputHighlight(RoundedCornerShape(profile.cornerRadiusDp.dp)).clickable(onClick = onClick)) {
         VideoThumbnail(
             video = video,
             modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
@@ -1649,8 +1650,8 @@ private fun VideoTileCard(
             video.title,
             color = TubeDeckTextPrimary,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 16.sp,
-            lineHeight = 22.sp,
+            fontSize = DeckVisualPolicy.titleSize(profile).sp,
+            lineHeight = (DeckVisualPolicy.titleSize(profile) + 6).sp,
             softWrap = true
         )
         Spacer(Modifier.height(3.dp))
