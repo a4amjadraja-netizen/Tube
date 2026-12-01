@@ -5,6 +5,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import android.app.ActivityManager
 import android.content.Context
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.Typography
@@ -57,9 +59,13 @@ fun TubeDeckTheme(
     val boundedFontScale = (fontScale.coerceIn(0.95f, 1.45f) *
         (if (tvInputMode) 1.18f else 1.0f) * desktopReadableScale)
         .coerceAtMost(1.60f)
+    val dynamicAccent = if (profile.surfaceStyle == DeckSurfaceStyle.EXPRESSIVE &&
+        android.os.Build.VERSION.SDK_INT >= 31 && appearanceMode == "System" && accentArgb == profile.accentArgb) {
+        (if (systemDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)).primary.toArgb().toLong() and 0xFFFFFFFFL
+    } else accentArgb
     TubeDeckRuntimeStyle.apply(
         backgroundArgb = selectedBg,
-        accentArgb = accentArgb,
+        accentArgb = dynamicAccent,
         textArgb = if (forcedDark == null) textArgb else if (forcedDark) 0xFFF4F4F4L else 0xFF171717L,
         surfaceStyle = profile.surfaceStyle
     )

@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -440,6 +441,9 @@ fun DriveDeckScreen(
                                             moreFeedsPageVersion[feed] ?: 0L, feed in moreFeedsLoading, feed in moreFeedsExhausted)
                                     } }
                                 }
+                                DeckHomeLayout.OLED_LIBRARY, DeckHomeLayout.EXPRESSIVE_DASHBOARD, DeckHomeLayout.AUTOMOTIVE_DASHBOARD ->
+                                    PremiumHomeDashboard(deckTheme, onlineSections, onOpenVideo, onLoadMoreHomeFeed,
+                                        moreFeedsPageVersion, moreFeedsLoading, moreFeedsExhausted)
                                 DeckHomeLayout.HERO_BANNER -> MediaHeroLayout(onlineSections, onOpenVideo,
                                     onLoadMoreHomeFeed, moreFeedsPageVersion, moreFeedsLoading, moreFeedsExhausted)
                                 DeckHomeLayout.MEDIA_LIBRARY -> MediaLibraryLayout(onlineSections, onOpenVideo,
@@ -507,6 +511,94 @@ fun DriveDeckScreen(
 }
 
 
+
+/** Three independently composed premium dashboards, sharing only feed/data callbacks. */
+@Composable
+private fun PremiumHomeDashboard(
+    profile: DeckThemeProfile,
+    sections: List<Pair<String, List<HomeVideo>>>,
+    onOpenVideo: (HomeVideo) -> Unit,
+    onLoadMore: (String) -> Unit,
+    pageVersions: Map<String, Long>,
+    loading: Set<String>,
+    exhausted: Set<String>
+) {
+    var selectedCategory by rememberSaveable(profile.name) { mutableStateOf("Relevant") }
+    val selected = sections.firstOrNull { it.first == selectedCategory } ?: sections.firstOrNull()
+    val feature = selected?.second?.firstOrNull() ?: sections.firstNotNullOfOrNull { it.second.firstOrNull() }
+    val gap = profile.contentGapDp.dp
+    @Composable fun Categories() {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            sections.forEach { (name, _) ->
+                FilterChip(selected = name == selected?.first, onClick = { selectedCategory = name },
+                    label = { Text(if (name == "Relevant") "For you" else name, fontSize = if (profile.surfaceStyle == DeckSurfaceStyle.AUTOMOTIVE) 15.sp else 13.sp) })
+            }
+        }
+    }
+    @Composable fun Feature(video: HomeVideo, modifier: Modifier = Modifier) {
+        val shape = RoundedCornerShape(profile.cornerRadiusDp.dp)
+        Surface(modifier = modifier.clip(shape).tvInputHighlight(shape).clickable { onOpenVideo(video) },
+            shape = shape, color = TubeDeckSurfaceVariant) {
+            Box(Modifier.fillMaxWidth().aspectRatio(16f/9f)) {
+                AsyncImage(model = video.thumbnailUrl, contentDescription = video.title, contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize())
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha=.88f)))))
+                Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
+                    Text("FEATURED", color = Color.White.copy(alpha=.82f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(video.title, color = Color.White, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, softWrap = true, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.PlayArrow, "Play", tint = Color.White, modifier = Modifier.size(24.dp))
+                        Text(video.channelTitle, color = Color.White, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+    }
+    @Composable fun Lane(name: String, videos: List<HomeVideo>, width: androidx.compose.ui.unit.Dp) {
+        MediaQuickLane(name, videos, onOpenVideo, { onLoadMore(name) }, tileWidth = width,
+            pageVersion = pageVersions[name] ?: 0L, isLoading = name in loading, exhausted = name in exhausted)
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = gap)) {
+        val wide = maxWidth >= 600.dp
+        val cardWidth = if (wide) 240.dp else 174.dp
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
+            when (profile.homeLayout) {
+                DeckHomeLayout.OLED_LIBRARY -> {
+                    Text("Your media", color = TubeDeckTextPrimary, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                    Categories()
+                    selected?.let { (name,videos) ->
+                        PagedVideoRows(name,videos,onOpenVideo,{onLoadMore(name)},pageVersions[name] ?: 0L,
+                            name in loading,name in exhausted,compact = true)
+                    }
+                    sections.filter { it.first != selected?.first }.forEach { (name,videos) -> Lane(name,videos,cardWidth) }
+                }
+                DeckHomeLayout.EXPRESSIVE_DASHBOARD -> {
+                    Text("Discover something new", color = TubeDeckTextPrimary, fontSize = 27.sp, lineHeight = 33.sp, fontWeight = FontWeight.Bold)
+                    Categories()
+                    feature?.let { video ->
+                        if (wide) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
+                            Feature(video, Modifier.weight(1.3f))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("Picked for you", color = TubeDeckActionText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                Text(video.title, color = TubeDeckTextPrimary, fontSize = 18.sp, softWrap = true)
+                                FilledTonalButton(onClick = {onOpenVideo(video)}) { Icon(Icons.Default.PlayArrow,null); Text("Watch now") }
+                            }
+                        } else Feature(video,Modifier.fillMaxWidth())
+                    }
+                    selected?.let { (name,videos) -> Lane(name,videos,cardWidth) }
+                    sections.filter { it.first != selected?.first }.forEach { (name,videos) -> Lane(name,videos,cardWidth) }
+                }
+                DeckHomeLayout.AUTOMOTIVE_DASHBOARD -> {
+                    // Compact, touch-friendly controls. No auto-playing previews or extra decoders.
+                    Categories()
+                    selected?.let { (name,videos) -> Lane(name,videos,if (wide) 230.dp else 190.dp) }
+                    sections.filter { it.first != selected?.first }.forEach { (name,videos) -> Lane(name,videos,if(wide) 210.dp else 174.dp) }
+                }
+                else -> Unit
+            }
+        }
+    }
+}
 
 /** Shared adaptive horizontal lane that never occupies an entire landscape page. */
 @Composable

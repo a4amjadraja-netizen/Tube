@@ -38,14 +38,18 @@ fun TubeDeckBottomBar(
     modifier: Modifier = Modifier
 ) {
     val profile = LocalDeckThemeProfile.current
+    val floating = profile.surfaceStyle == DeckSurfaceStyle.AURORA && placement == DeckNavigationPlacement.BOTTOM && LocalDeckVisuals.current.performance != "Performance"
+    val dockShape = if (floating) RoundedCornerShape(24.dp) else RoundedCornerShape(0.dp)
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-            .border(width = 1.dp, color = TubeDeckBorder)
+            .then(if (floating) Modifier.padding(horizontal = 10.dp, vertical = 4.dp).clip(dockShape) else Modifier)
+            .border(width = 1.dp, color = TubeDeckBorder, shape = dockShape)
             .then(if (placement == DeckNavigationPlacement.BOTTOM)
                 Modifier.navigationBarsPadding() else Modifier),
-        color = TubeDeckSurface,
+        color = if (floating) TubeDeckSurfaceVariant.copy(alpha=.94f) else TubeDeckSurface,
+        shape = dockShape,
         tonalElevation = if (profile.surfaceStyle == DeckSurfaceStyle.OLED || LocalDeckVisuals.current.performance == "Performance") 0.dp else 3.dp
     ) {
         Row(

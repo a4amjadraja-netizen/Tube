@@ -15,7 +15,7 @@ enum class DeckCardGeometry { SQUARE, COMPACT, ROUNDED, CINEMA, TERMINAL }
 enum class DeckHomeLayout {
     FEED_COLUMNS, MOBILE_STREAM, TV_SHELVES, DESKTOP_GRID, CINEMA_ROWS,
     HERO_BANNER, MEDIA_LIBRARY, CATEGORY_SIDEBAR, FOCUS_SPOTLIGHT,
-    TEXT_FIRST, DISCOVERY_LANES
+    TEXT_FIRST, DISCOVERY_LANES, OLED_LIBRARY, EXPRESSIVE_DASHBOARD, AUTOMOTIVE_DASHBOARD
 }
 enum class DeckSearchStyle { INLINE, COLLAPSIBLE, COMPACT }
 enum class DeckPlayerChrome { CLASSIC, LIVING_ROOM, DESKTOP, CINEMA }
@@ -113,20 +113,20 @@ object DeckThemeCatalog {
             searchStyle = DeckSearchStyle.COLLAPSIBLE, playerChrome = DeckPlayerChrome.CLASSIC,
             subtitle = "Layered violet-blue surfaces · independent feed columns", displayName = "Aurora Glass", surfaceStyle = DeckSurfaceStyle.AURORA),
         DeckThemeProfile("AMOLED Infinity", 0xFF00D9A6L, 0xFF000000L,
-            cornerRadiusDp = 10, contentGapDp = 8, navigationHeightDp = 60,
-            geometry = DeckCardGeometry.COMPACT, homeLayout = DeckHomeLayout.MEDIA_LIBRARY,
+            cornerRadiusDp = 0, contentGapDp = 8, navigationHeightDp = 60,
+            geometry = DeckCardGeometry.COMPACT, homeLayout = DeckHomeLayout.OLED_LIBRARY,
             searchStyle = DeckSearchStyle.COMPACT, playerChrome = DeckPlayerChrome.DESKTOP,
             surfaceStyle = DeckSurfaceStyle.OLED, subtitle = "True black · compact library · crisp artwork"),
         DeckThemeProfile("Material Expressive", 0xFF6554A6L, 0xFFF5F0FFL, textArgb = 0xFF211A33L,
             cornerRadiusDp = 24, contentGapDp = 14, navigationHeightDp = 74,
-            geometry = DeckCardGeometry.ROUNDED, homeLayout = DeckHomeLayout.DISCOVERY_LANES,
+            geometry = DeckCardGeometry.ROUNDED, homeLayout = DeckHomeLayout.EXPRESSIVE_DASHBOARD,
             searchStyle = DeckSearchStyle.INLINE, playerChrome = DeckPlayerChrome.CLASSIC,
             surfaceStyle = DeckSurfaceStyle.EXPRESSIVE, subtitle = "Rounded expressive shapes · lavender tonal surfaces · discovery lanes"),
         DeckThemeProfile("DriveDeck Automotive Pro", 0xFF00B8FFL, 0xFF0B1018L,
             fontScale = 1.15f, cornerRadiusDp = 12, contentGapDp = 8, navigationHeightDp = 62,
             navigationPlacement = DeckNavigationPlacement.SIDE, navigationRailWidthDp = 80,
             toolbarHeightDp = 44, geometry = DeckCardGeometry.ROUNDED,
-            homeLayout = DeckHomeLayout.CATEGORY_SIDEBAR, searchStyle = DeckSearchStyle.COMPACT,
+            homeLayout = DeckHomeLayout.AUTOMOTIVE_DASHBOARD, searchStyle = DeckSearchStyle.COMPACT,
             playerChrome = DeckPlayerChrome.LIVING_ROOM, surfaceStyle = DeckSurfaceStyle.AUTOMOTIVE,
             subtitle = "Large controls · compact landscape navigation · low-cost effects")
     )

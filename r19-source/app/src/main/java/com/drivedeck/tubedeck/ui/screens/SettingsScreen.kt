@@ -20,6 +20,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -315,7 +321,7 @@ fun SettingsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(TubeDeckBackground)
+            .deckBackdrop()
             .statusBarsPadding()
     ) {
         // Top Header
@@ -1128,6 +1134,20 @@ private fun ThemeLayoutPreview(preset: DeckThemeProfile, expanded: Boolean = fal
                         }
                     }
                 }
+                DeckHomeLayout.OLED_LIBRARY, DeckHomeLayout.AUTOMOTIVE_DASHBOARD -> {
+                    repeat(3) { index ->
+                        Row(Modifier.fillMaxWidth().height(8.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Box(Modifier.width(18.dp).fillMaxHeight().background(if (index == 0) accent else muted))
+                            Box(Modifier.weight(1f).fillMaxHeight().background(muted))
+                        }
+                    }
+                }
+                DeckHomeLayout.EXPRESSIVE_DASHBOARD -> {
+                    Box(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(5.dp)).background(accent.copy(alpha=.8f)))
+                    Row(Modifier.fillMaxWidth().height(10.dp).padding(top=2.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        repeat(3) { Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(muted)) }
+                    }
+                }
                 DeckHomeLayout.FEED_COLUMNS -> {
                     Row(Modifier.fillMaxWidth().height(26.dp),
                         horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -1181,6 +1201,8 @@ private fun ToggleRow(label: String, checked: Boolean, onCheckedChange: (Boolean
 private fun SettingsCard(title: String, content: @Composable ColumnScope.() -> Unit) {
     val profile = LocalDeckThemeProfile.current
     val shape = RoundedCornerShape(profile.cornerRadiusDp.dp)
+    var expanded by rememberSaveable(title) { mutableStateOf(title == "Theme Studio · Appearance" || title == "Home layout") }
+    val motion = LocalDeckVisuals.current.motion
     val surface = when (profile.homeLayout) {
         DeckHomeLayout.TV_SHELVES -> TubeDeckSurface
         DeckHomeLayout.MOBILE_STREAM -> TubeDeckSurfaceVariant
@@ -1200,13 +1222,19 @@ private fun SettingsCard(title: String, content: @Composable ColumnScope.() -> U
         tonalElevation = if (profile.homeLayout == DeckHomeLayout.TV_SHELVES) 4.dp else 0.dp
     ) {
         Column(modifier = Modifier.padding(profile.contentGapDp.coerceIn(6, 18).dp)) {
-            Text(
-                title,
-                fontSize = if (profile.homeLayout == DeckHomeLayout.CINEMA_ROWS) 17.sp else 14.sp,
-                fontWeight = FontWeight.Bold, color = TubeDeckActionText
-            )
-            Spacer(modifier = Modifier.height((profile.contentGapDp + 2).dp))
-            content()
+            Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clickable { expanded = !expanded },
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = TubeDeckTextPrimary, modifier = Modifier.weight(1f))
+                Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    if (expanded) "Collapse $title" else "Expand $title", tint = TubeDeckActionText)
+            }
+            AnimatedVisibility(visible = expanded, enter = if (motion) expandVertically() else EnterTransition.None,
+                exit = if (motion) shrinkVertically() else ExitTransition.None) {
+                Column {
+                    Spacer(Modifier.height((profile.contentGapDp + 2).dp))
+                    content()
+                }
+            }
         }
     }
 }
