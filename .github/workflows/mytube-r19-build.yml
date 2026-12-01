@@ -96,6 +96,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: MyTube-R19-candidate-APKs
@@ -114,18 +115,7 @@ jobs:
           target: google_apis
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: false
-          script: |
-            set -e
-            adb install apks/app-universal-debug.apk
-            adb install "$(find tests -type f -name '*.apk' | head -1)"
-            runner="$(adb shell pm list instrumentation | tr -d '\r' | grep 'BlackoutInstrumentation' | head -1 | cut -d' ' -f1 | cut -d: -f2)"
-            test -n "$runner"
-            mkdir -p evidence
-            adb shell am instrument -w -e phase visual "$runner" > evidence/visual-test.txt
-            cat evidence/visual-test.txt
-            adb pull /sdcard/Android/data/com.aistudio.tubedeck.kxmvd.preview218/files/r19-visual evidence/ || true
-            grep -q VISUAL_SMOKE_PASSED evidence/visual-test.txt
-            test "$(find evidence -name '*.png' | wc -l)" -eq 16
+          script: bash .github/scripts/r19-visual-smoke.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
