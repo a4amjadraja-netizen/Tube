@@ -4,7 +4,7 @@ import org.junit.Test
 class WatchPresentationTest {
     @Test fun profilesAreDistinctAndWithinUsableBounds() {
         val profiles = DeckThemeCatalog.presets.map { WatchPresentations.forTheme(it.name) }
-        assertEquals(11, profiles.distinct().size)
+        assertEquals(DeckThemeCatalog.presets.size, profiles.distinct().size)
         assertTrue(profiles.all { it.sideFraction in .25f.. .42f && it.thumbnailDp > 0 })
     }
     @Test fun resizeKeepsBothPanelsUsable() {
