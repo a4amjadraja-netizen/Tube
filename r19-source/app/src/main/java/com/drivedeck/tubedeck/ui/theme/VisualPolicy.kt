@@ -58,7 +58,7 @@ object DeckVisualPolicy {
         }
         return base.copy(contentGapDp = gap, cornerRadiusDp = if (radius < 0) base.cornerRadiusDp else radius.coerceIn(0,24))
     }
-    fun searchRadius(profile: DeckThemeProfile): Int = when (profile.surfaceStyle) {
+    fun searchRadius(profile: DeckThemeProfile): Int = if(profile.name!="NOVA") StandardIdentities.of(profile.name).radius else when (profile.surfaceStyle) {
         DeckSurfaceStyle.PLAIN -> if (profile.name.startsWith("YouTube")) 24 else profile.cornerRadiusDp.coerceIn(4,20)
         DeckSurfaceStyle.OLED -> 10
         DeckSurfaceStyle.AUTOMOTIVE -> 12

@@ -51,6 +51,10 @@ fun TubeDeckBottomBar(
         NovaCommandDock(currentScreen,activeDownloadCount,onNavigate, false,toolbarPlacement,onToolbarPlacementChange, modifier)
         return
     }
+    if(profile.name != "YouTube Classic") {
+        StandardCommandBar(currentScreen,activeDownloadCount,onNavigate,false,placement,toolbarPlacement,onToolbarPlacementChange,modifier)
+        return
+    }
     val floating = profile.surfaceStyle == DeckSurfaceStyle.AURORA && placement == DeckNavigationPlacement.BOTTOM && LocalDeckVisuals.current.performance != "Performance"
     val dockShape = if (floating) RoundedCornerShape(24.dp) else RoundedCornerShape(0.dp)
     Surface(
@@ -289,6 +293,10 @@ fun TubeDeckSideRail(
         NovaCommandDock(currentScreen,activeDownloadCount,onNavigate, true,toolbarPlacement,onToolbarPlacementChange,modifier)
         return
     }
+    if(profile.name != "YouTube Desktop") {
+        StandardCommandBar(currentScreen,activeDownloadCount,onNavigate,true,DeckNavigationPlacement.SIDE,toolbarPlacement,onToolbarPlacementChange,modifier)
+        return
+    }
     val destinations = listOf(
         Triple(ActiveScreen.HOME, "Home", Icons.Default.Home),
         Triple(ActiveScreen.MIXES, "Mixes", Icons.Default.Subscriptions),
@@ -475,6 +483,78 @@ private fun NovaCommandDock(current: ActiveScreen, downloads: Int, navigate: (Ac
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically) {
                 commands.forEachIndexed { i,(screen,label)->Command(i,screen,label,Modifier.weight(if(screen==current && layout.name=="Premium")1.35f else 1f)) }
                 ToolbarPlacementChooser(placement,changePlacement,Modifier.size(40.dp))
+            }
+        }
+    }
+}
+
+// Independent command geometries: every preset owns a navigation identity.
+// The destination semantics remain identical, including the single offline/downloads controller.
+@Composable private fun StandardCommandBar(current:ActiveScreen,count:Int,navigate:(ActiveScreen)->Unit,vertical:Boolean,
+    placement:DeckNavigationPlacement,toolbarPlacement:String,changePlacement:(String)->Unit,modifier:Modifier) {
+    val profile=LocalDeckThemeProfile.current
+    val identity=StandardIdentities.of(profile.name)
+    val motion=LocalDeckVisuals.current.motion && identity.duration>0
+    val nav=identity.nav
+    val destinations=listOf(ActiveScreen.HOME,ActiveScreen.MIXES,ActiveScreen.DOWNLOADS,ActiveScreen.SETTINGS)
+    val icons=listOf(Icons.Default.Home,Icons.Default.QueueMusic,Icons.Default.Download,Icons.Default.Settings)
+    val tags=listOf("nav_home_tab","nav_mixes_tab","nav_downloads_center_btn","nav_settings_tab")
+    val accent=TubeDeckAccentCyan
+    val activeIndex=destinations.indexOf(if(current==ActiveScreen.OFFLINE_VAULT)ActiveScreen.DOWNLOADS else current)
+    val haptic=LocalHapticFeedback.current
+    val feedback=LocalDeckVisuals.current.haptics
+    val gap=when(nav){StandardNav.MONO,StandardNav.TEXT_MENU,StandardNav.DESKTOP->0.dp;StandardNav.COCKPIT,StandardNav.TV->6.dp;else->4.dp}
+    val shellShape=when(nav){StandardNav.GLASS,StandardNav.SHOWCASE->RoundedCornerShape(28.dp);StandardNav.EXPRESSIVE->RoundedCornerShape(22.dp);else->RoundedCornerShape(0.dp)}
+    @Composable fun Item(i:Int,m:Modifier) {
+        val active=i==activeIndex
+        val title=identity.labels[i]+if(i==2 && count>0)" $count" else ""
+        val filled=nav in setOf(StandardNav.TV,StandardNav.COCKPIT,StandardNav.EXPRESSIVE,StandardNav.CATALOG,StandardNav.DISCOVERY)
+        val textOnly=nav in setOf(StandardNav.TEXT_MENU,StandardNav.EDITORIAL,StandardNav.DIRECTORY)
+        val horizontal=!vertical && nav in setOf(StandardNav.DESKTOP,StandardNav.DIRECTORY,StandardNav.EDITORIAL)
+        val fg=if(active && filled)bestReadableText(accent) else if(active)TubeDeckActionText else TubeDeckTextPrimary
+        val bg by animateColorAsState(if(active && filled)accent else if(active && nav !in setOf(StandardNav.MONO,StandardNav.TEXT_MENU,StandardNav.EDITORIAL))TubeDeckSurfaceHighlight else Color.Transparent,
+            if(motion)tween(identity.duration.coerceAtLeast(100)) else snap(),label="standard nav selection")
+        val shape=RoundedCornerShape(when(nav){StandardNav.EXPRESSIVE->28.dp;StandardNav.SHOWCASE,StandardNav.GLASS->50.dp;StandardNav.COCKPIT->10.dp;StandardNav.TV->14.dp;else->identity.radius.coerceIn(0,16).dp})
+        val itemModifier=m.heightIn(min=48.dp).clip(shape).background(bg).tvInputHighlight(shape).clickable{
+            if(feedback && !active)haptic.performHapticFeedback(HapticFeedbackType.LongPress);navigate(destinations[i])
+        }.testTag(tags[i]).padding(horizontal=3.dp,vertical=if(nav==StandardNav.TV || nav==StandardNav.COCKPIT)8.dp else 4.dp)
+        @Composable fun Label(){Text(title,color=fg,fontFamily=profile.fontFamily,fontSize=when(nav){StandardNav.TV,StandardNav.COCKPIT->13.sp;StandardNav.TEXT_MENU->10.sp;StandardNav.EDITORIAL->12.sp;else->11.sp},maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,fontWeight=if(active)FontWeight.Bold else FontWeight.Medium)}
+        @Composable fun Glyph(){Icon(icons[i],title,tint=fg,modifier=Modifier.size(when(nav){StandardNav.TV,StandardNav.COCKPIT->27.dp;StandardNav.DESKTOP,StandardNav.MONO->19.dp;StandardNav.SHOWCASE,StandardNav.EXPRESSIVE->25.dp;else->22.dp}))}
+        if(horizontal) Row(itemModifier,verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
+            if(!textOnly)Glyph() else if(active)Box(Modifier.size(3.dp,20.dp).background(accent))
+            Label()
+        } else Column(itemModifier,horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+            when(nav){
+                StandardNav.EDITORIAL -> { Text(("0"+(i+1)),color=fg,fontFamily=androidx.compose.ui.text.font.FontFamily.Serif,fontSize=18.sp);Label() }
+                StandardNav.TEXT_MENU -> { Label();if(active)Box(Modifier.fillMaxWidth().height(2.dp).background(accent)) }
+                StandardNav.DIRECTORY -> {Text(if(active)"›" else "·",color=fg,fontSize=17.sp);Label()}
+                StandardNav.MONO -> {Glyph();if(active)Box(Modifier.size(16.dp,2.dp).background(accent))}
+                StandardNav.MARQUEE -> {Glyph();if(active)Label()}
+                StandardNav.SHOWCASE -> {if(active)Label() else Glyph()}
+                StandardNav.CATALOG -> {Text("0"+(i+1),color=fg,fontSize=10.sp);Glyph();Label()}
+                StandardNav.DISCOVERY -> {Glyph();Label();if(active)Box(Modifier.size(5.dp).clip(CircleShape).background(fg))}
+                else -> {Glyph();Label()}
+            }
+        }
+    }
+    if(vertical) {
+        Column(modifier.width(profile.navigationRailWidthDp.coerceIn(64,116).dp).fillMaxHeight()
+            .background(if(nav==StandardNav.MONO)TubeDeckBackground else TubeDeckSurface).verticalScroll(rememberScrollState()).padding(4.dp),
+            horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(gap)) {
+            if(nav !in setOf(StandardNav.MONO,StandardNav.TEXT_MENU))Text(identity.title,color=TubeDeckActionText,fontSize=10.sp,fontFamily=profile.fontFamily,fontWeight=FontWeight.Bold,maxLines=2,textAlign=TextAlign.Center)
+            destinations.indices.forEach { Item(it,Modifier.fillMaxWidth()) }
+            ToolbarPlacementChooser(toolbarPlacement,changePlacement,Modifier.size(44.dp))
+        }
+    } else {
+        val floating=nav in setOf(StandardNav.GLASS,StandardNav.SHOWCASE,StandardNav.EXPRESSIVE)
+        Column(modifier.fillMaxWidth().then(if(placement==DeckNavigationPlacement.BOTTOM)Modifier.navigationBarsPadding() else Modifier)
+            .then(if(floating)Modifier.padding(horizontal=8.dp,vertical=3.dp) else Modifier)
+            .clip(shellShape).background(if(nav==StandardNav.MONO)TubeDeckBackground else TubeDeckSurface)
+            .then(if(nav in setOf(StandardNav.GLASS,StandardNav.COCKPIT,StandardNav.CATALOG))Modifier.border(1.dp,TubeDeckBorder,shellShape) else Modifier).padding(4.dp)) {
+            if(nav in setOf(StandardNav.EDITORIAL,StandardNav.CATALOG,StandardNav.DIRECTORY) && placement!=DeckNavigationPlacement.TOP)Text(identity.title,color=TubeDeckActionText,fontFamily=profile.fontFamily,fontSize=10.sp,modifier=Modifier.padding(start=6.dp))
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(gap),verticalAlignment=Alignment.CenterVertically) {
+                destinations.indices.forEach { i ->Item(i,Modifier.weight(if(i==activeIndex && nav in setOf(StandardNav.SHOWCASE,StandardNav.EXPRESSIVE,StandardNav.MARQUEE))1.35f else 1f)) }
+                ToolbarPlacementChooser(toolbarPlacement,changePlacement,Modifier.size(40.dp))
             }
         }
     }

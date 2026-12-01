@@ -5,6 +5,9 @@ import android.graphics.Canvas
 import android.view.View
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
@@ -82,22 +85,39 @@ fun Modifier.deckArtworkDestination(url: String): Modifier {
 @Composable
 fun DeckSceneOverlays(scene: DeckSceneMotion?) {
     if (scene == null) return
-    val motion = LocalDeckVisuals.current.motion
+    val identity=StandardIdentities.of(LocalDeckThemeProfile.current.name)
+    val motion = LocalDeckVisuals.current.motion && identity.duration>0
     val frame = scene.previousFrame
     val flight = scene.flight
     val density = LocalDensity.current
     if (frame != null) {
         val fade = remember(frame) { Animatable(1f) }
         LaunchedEffect(frame,motion) {
-            if (motion) fade.animateTo(0f,tween(240))
+            if (motion) fade.animateTo(0f,if(identity.motion==StandardMotion.SPRING)spring(dampingRatio=.85f,stiffness=380f) else tween(identity.duration,easing=if(identity.motion in setOf(StandardMotion.SNAP,StandardMotion.DIM))LinearEasing else FastOutSlowInEasing))
             scene.clearFrame()
         }
-        Image(frame.asImageBitmap(),null,Modifier.fillMaxSize().graphicsLayer { alpha = fade.value },contentScale=ContentScale.FillBounds)
+        Image(frame.asImageBitmap(),null,Modifier.fillMaxSize().graphicsLayer {
+            val t=1f-fade.value.coerceIn(0f,1f)
+            alpha=fade.value.coerceIn(0f,1f)
+            when(identity.motion){
+                StandardMotion.SLIDE->translationX=-size.width*.12f*t
+                StandardMotion.FOCUS-> {scaleX=1f-.07f*t;scaleY=scaleX}
+                StandardMotion.ZOOM-> {scaleX=1f+.09f*t;scaleY=scaleX}
+                StandardMotion.SHELF->translationY=-size.height*.08f*t
+                StandardMotion.WIPE->translationX=size.width*.20f*t
+                StandardMotion.FLOAT->translationY=size.height*.04f*t
+                StandardMotion.SWEEP->translationX=-size.width*.20f*t
+                StandardMotion.PAGE->{rotationZ=-2f*t;translationX=-size.width*.08f*t}
+                StandardMotion.DRIFT->{scaleX=1f+.035f*t;scaleY=scaleX;translationY=-size.height*.025f*t}
+                StandardMotion.SPRING->{scaleX=1f-.045f*t;scaleY=scaleX}
+                else->Unit
+            }
+        },contentScale=ContentScale.FillBounds)
     }
     if (flight != null) {
         val progress = remember(flight) { Animatable(0f) }
         LaunchedEffect(flight,motion) {
-            if (motion) progress.animateTo(1f,tween(280))
+            if (motion) progress.animateTo(1f,tween(identity.duration.coerceIn(140,420)))
             scene.clearFlight()
         }
         val t = progress.value

@@ -73,7 +73,9 @@ fun DownloadsScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val nova = LocalDeckThemeProfile.current.name == "NOVA"
+    val profile=LocalDeckThemeProfile.current
+    val nova = profile.name == "NOVA"
+    val identity=StandardIdentities.of(profile.name)
     var selectedTab by rememberSaveable { mutableIntStateOf(initialTab) }
     var customUrl by rememberSaveable { mutableStateOf("") }
     var filterType by rememberSaveable { mutableStateOf("All") }
@@ -144,7 +146,7 @@ fun DownloadsScreen(
                     ) {
                         Icon(Icons.Default.DownloadForOffline, contentDescription = null, tint = TubeDeckAccentCyan)
                         Text(
-                            if(nova) "N / Transfer studio" else "Downloads",
+                            if(nova) "N / Transfer studio" else identity.library,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
                             color = TubeDeckTextPrimary,
@@ -180,7 +182,21 @@ fun DownloadsScreen(
                 }
                 Spacer(modifier = Modifier.height(if (landscapeVault) 0.dp else 4.dp))
 
-                ScrollableTabRow(
+                if(!nova && identity.nav !in setOf(StandardNav.MOBILE,StandardNav.DESKTOP)) {
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(if(identity.nav in setOf(StandardNav.MONO,StandardNav.TEXT_MENU))0.dp else 5.dp)) {
+                        tabs.forEachIndexed { index,title ->
+                            val selected=selectedTab==index
+                            val filled=identity.nav in setOf(StandardNav.TV,StandardNav.EXPRESSIVE,StandardNav.COCKPIT,StandardNav.CATALOG,StandardNav.DISCOVERY)
+                            val bg=if(selected && filled)TubeDeckAccentCyan else if(selected)TubeDeckSurfaceHighlight else TubeDeckSurface
+                            Column(Modifier.weight(1f).clip(RoundedCornerShape(identity.radius.coerceIn(0,24).dp)).background(bg).clickable{selectedTab=index;selectedFileIds=emptySet();selectedTaskIds=emptySet()}.heightIn(min=44.dp).padding(5.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+                                val fg=if(selected&&filled)bestReadableText(bg) else if(selected)TubeDeckActionText else TubeDeckTextPrimary
+                                if(!landscapeVault && identity.nav in setOf(StandardNav.CATALOG,StandardNav.EDITORIAL,StandardNav.TV,StandardNav.COCKPIT))Text(listOf(offlineMediaList.size,pendingQueue.size,downloadHistory.size)[index].toString(),color=fg,fontSize=20.sp,fontWeight=FontWeight.Bold)
+                                Text(title,color=fg,fontFamily=profile.fontFamily,fontSize=11.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+                                if(selected&&!filled)Box(Modifier.fillMaxWidth().height(2.dp).background(TubeDeckActionText))
+                            }
+                        }
+                    }
+                } else ScrollableTabRow(
                     selectedTabIndex = selectedTab,
                     containerColor = TubeDeckSurface,
                     contentColor = TubeDeckAccentCyan,

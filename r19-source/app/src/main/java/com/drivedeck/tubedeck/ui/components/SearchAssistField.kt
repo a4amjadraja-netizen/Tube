@@ -74,9 +74,11 @@ fun SearchAssistField(
     val context = LocalContext.current
     val tvMode = remember(context) { isTvLikeNavigationDevice(context) }
     val profile = LocalDeckThemeProfile.current
+    val identity=StandardIdentities.of(profile.name)
+    val effectivePlaceholder=if(profile.name=="NOVA" || profile.name=="YouTube Classic" || query.isNotBlank())placeholder else identity.search
     val textSize = SearchLayoutPolicy.textSizeSp(tvMode || profile.surfaceStyle == DeckSurfaceStyle.AUTOMOTIVE).sp
     val searchStyle = TextStyle(fontFamily = profile.fontFamily,
-        fontWeight = FontWeight.Normal, fontSize = textSize, lineHeight = (if (tvMode) 24 else 22).sp,
+        fontWeight = if(identity.nav in setOf(StandardNav.TV,StandardNav.COCKPIT,StandardNav.EXPRESSIVE)) FontWeight.Medium else FontWeight.Normal, fontSize = textSize, lineHeight = (if (tvMode) 24 else 22).sp,
         letterSpacing = 0.sp)
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         if (iconOnly || !SearchLayoutPolicy.showHeaderField(maxWidth.value.toInt())) {
@@ -90,7 +92,8 @@ fun SearchAssistField(
                 Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).background(TubeDeckSurfaceVariant, shape)
                     .border(1.dp, TubeDeckSurfaceVariant, shape).padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Text(query.ifBlank { placeholder }, style = searchStyle,
+                    if(identity.nav in setOf(StandardNav.DESKTOP,StandardNav.CATALOG,StandardNav.COCKPIT,StandardNav.DIRECTORY)) { Icon(Icons.Default.Search,"Search",tint=TubeDeckActionText,modifier=Modifier.size(20.dp));Spacer(Modifier.width(8.dp)) }
+                    Text(query.ifBlank { effectivePlaceholder }, style = searchStyle,
                         color = if (query.isBlank()) TubeDeckTextSecondary else TubeDeckTextPrimary,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     Spacer(Modifier.width(8.dp))
@@ -109,7 +112,7 @@ fun SearchAssistField(
                 onQueryChange(value)
                 onSearch(value)
             }, { open = false; onCancel() }, recentSearches, onRemoveRecentSearch,
-                onClearRecentSearches, placeholder, tvMode, searchStyle)
+                onClearRecentSearches, effectivePlaceholder, tvMode, searchStyle)
         }
     }
 }
@@ -194,6 +197,7 @@ private fun SearchWorkspace(
               val wide = SearchLayoutPolicy.showWorkspaceVoice(maxWidth.value.toInt())
               val showClear = SearchLayoutPolicy.showWorkspaceClear(maxWidth.value.toInt())
               Column(Modifier.fillMaxSize()) {
+                if(profile.name !in setOf("YouTube Classic","YouTube Desktop","NOVA") && configuration.screenHeightDp>=480) Text(StandardIdentities.of(profile.name).title.uppercase(),fontFamily=profile.fontFamily,fontSize=12.sp,letterSpacing=1.sp,color=TubeDeckActionText,modifier=Modifier.padding(horizontal=16.dp,vertical=7.dp))
                 Box(Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically) {

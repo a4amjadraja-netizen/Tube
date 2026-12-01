@@ -1259,6 +1259,7 @@ private fun ToggleRow(label: String, checked: Boolean, onCheckedChange: (Boolean
 @Composable
 private fun SettingsCard(title: String, content: @Composable ColumnScope.() -> Unit) {
     val profile = LocalDeckThemeProfile.current
+    val identity=StandardIdentities.of(profile.name)
     val shape = RoundedCornerShape(profile.cornerRadiusDp.dp)
     var expanded by rememberSaveable(title) { mutableStateOf(title == "Theme Studio · Appearance" || title == "Home layout" || title == "Video Quality · App-wide" || title == "Interface mode") }
     val motion = LocalDeckVisuals.current.motion
@@ -1283,7 +1284,8 @@ private fun SettingsCard(title: String, content: @Composable ColumnScope.() -> U
         Column(modifier = Modifier.padding(profile.contentGapDp.coerceIn(6, 18).dp)) {
             Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clickable { expanded = !expanded },
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = TubeDeckTextPrimary, modifier = Modifier.weight(1f))
+                if(profile.name!="NOVA" && identity.nav in setOf(StandardNav.CATALOG,StandardNav.DIRECTORY,StandardNav.EDITORIAL,StandardNav.COCKPIT))Box(Modifier.padding(end=8.dp).size(3.dp,24.dp).background(TubeDeckActionText))
+                Text(title, fontSize = when(identity.nav){StandardNav.TV,StandardNav.COCKPIT->18.sp;StandardNav.TEXT_MENU,StandardNav.MONO->14.sp;else->16.sp},fontFamily=profile.fontFamily,fontWeight=FontWeight.SemiBold,color=TubeDeckTextPrimary,modifier=Modifier.weight(1f))
                 Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                     if (expanded) "Collapse $title" else "Expand $title", tint = TubeDeckActionText)
             }

@@ -666,59 +666,21 @@ fun NativeExoPlayer(
     // Player chrome reacts to theme selection as well as the user's own
     // accessibility/size preference; never compromise transport actions.
     // Each featured theme gets a different control rhythm and silhouette.
-    val chromeScale = when (playerTheme.name) {
-        "NOVA" -> 1.09f
-        "YouTube Classic" -> 1.00f
-        "YouTube Desktop" -> .86f
-        "SmartTube TV" -> 1.30f
-        "Cinema" -> 1.12f
-        "Glass Midnight" -> 1.05f
-        "AMOLED Infinity" -> .88f
-        "Material Expressive" -> 1.17f
-        "DriveDeck Automotive Pro" -> 1.35f
-        else -> when (playerTheme.playerChrome) {
-            DeckPlayerChrome.LIVING_ROOM -> 1.18f
-            DeckPlayerChrome.DESKTOP -> .86f
-            DeckPlayerChrome.CINEMA -> 1.07f
-            DeckPlayerChrome.CLASSIC -> 1.00f
-        }
+    val identity=StandardIdentities.of(playerTheme.name)
+    val chromeScale=identity.scale
+    val controllerScale=(playerControllerScale*chromeScale).coerceIn(.80f,1.75f)
+    val controllerHeight=(38f*controllerScale).coerceIn(44f,62f).dp
+    val controllerIconSize=(21f*controllerScale).coerceIn(22f,33f).dp
+    val controllerFontSize=(12f*controllerScale).coerceIn(13f,19f).sp
+    val controllerGap=(identity.gap*controllerScale).dp
+    val transportShape=when(identity.nav) {
+        StandardNav.MOBILE,StandardNav.MARQUEE -> CircleShape
+        StandardNav.GLASS,StandardNav.SHOWCASE -> RoundedCornerShape(32.dp)
+        else -> RoundedCornerShape(identity.radius.dp)
     }
-    val controllerScale = (playerControllerScale * chromeScale).coerceIn(.80f,1.75f)
-    val controllerHeight = (38f * controllerScale).coerceIn(44f,62f).dp
-    val controllerIconSize = (21f * controllerScale).coerceIn(22f,33f).dp
-    val controllerFontSize = (12f * controllerScale).coerceIn(13f,19f).sp
-    val controllerGap = (when(playerTheme.name) {
-        "NOVA" -> 5f
-        "YouTube Desktop","AMOLED Infinity" -> 2f
-        "SmartTube TV","DriveDeck Automotive Pro" -> 9f
-        "Cinema","Material Expressive" -> 7f
-        "Glass Midnight" -> 6f
-        else -> 4f
-    } * controllerScale).dp
-    val transportShape = when(playerTheme.name) {
-        "NOVA" -> RoundedCornerShape(4.dp)
-        "YouTube Desktop" -> RoundedCornerShape(6.dp)
-        "AMOLED Infinity" -> RoundedCornerShape(2.dp)
-        "DriveDeck Automotive Pro" -> RoundedCornerShape(12.dp)
-        "SmartTube TV" -> RoundedCornerShape(20.dp)
-        "Material Expressive" -> RoundedCornerShape(28.dp)
-        "Glass Midnight" -> RoundedCornerShape(24.dp)
-        else -> CircleShape
-    }
-    val controlScrim = when(playerTheme.name) {
-        "NOVA" -> .46f
-        "YouTube Desktop" -> .22f
-        "AMOLED Infinity" -> .18f
-        "SmartTube TV" -> .52f
-        "Cinema" -> .60f
-        "Glass Midnight" -> .39f
-        "Material Expressive" -> .32f
-        "DriveDeck Automotive Pro" -> .70f
-        else -> .35f
-    }
-    val transportColor = when(playerTheme.name) {
-        "YouTube Classic","YouTube Desktop" -> Color.White.copy(alpha=.94f)
-        "AMOLED Infinity" -> Color.White
+    val controlScrim=identity.scrim
+    val transportColor=when(identity.nav) {
+        StandardNav.MOBILE,StandardNav.DESKTOP,StandardNav.MONO -> Color.White
         else -> TubeDeckAccentCyan
     }
     val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
@@ -1328,7 +1290,7 @@ fun NativeExoPlayer(
         configuration.screenHeightDp, isFullscreen, inPictureInPicture || isPipMode(activity))
     val landscapeCompanion = canUseNativeTheater && !isFullscreen
     val hasCompanion = compactPortrait || landscapeCompanion
-    val centerControlDiameter = when (playerTheme.playerChrome) {
+    val centerControlDiameter = if(playerTheme.name!="NOVA") ((if(compactPortrait)52f else 60f)*identity.scale).coerceIn(44f,80f).dp else when (playerTheme.playerChrome) {
         DeckPlayerChrome.LIVING_ROOM -> if (compactPortrait) 56.dp else 74.dp
         DeckPlayerChrome.DESKTOP -> if (compactPortrait) 46.dp else 51.dp
         DeckPlayerChrome.CINEMA -> if (compactPortrait) 55.dp else 66.dp
