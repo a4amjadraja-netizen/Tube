@@ -49,6 +49,11 @@ class BlackoutInstrumentation : Instrumentation() {
             }
             val fixture = File(targetContext.filesDir, "blackout-fixture.mp4")
             context.assets.open("blackout-fixture.mp4").use { input -> fixture.outputStream().use { output -> input.copyTo(output) } }
+            if (phase == "watch-visual") {
+                verifyWatchMatrix(fixture)
+                finish(Activity.RESULT_OK, Bundle().apply { putString("stream", "\nWATCH_VISUAL_PASSED\n") })
+                return
+            }
             if (phase == "restart") verifyProcessRestart(fixture) else verifyTransitions(fixture)
             val report = Bundle().apply { putString("stream", "\nBLACKOUT_TESTS_PASSED: $phase\n") }
             finish(Activity.RESULT_OK, report)
@@ -151,6 +156,47 @@ class BlackoutInstrumentation : Instrumentation() {
                 }
             }
         } finally { onMain { repository.updateSettings(original); activity.finish() } }
+    }
+
+    /** Exercise actual native playback in each interface and both orientations. */
+    private fun verifyWatchMatrix(fixture: File) {
+        val original = repository.settings.value
+        val output = File(checkNotNull(targetContext.getExternalFilesDir(null)), "r21-watch").apply { mkdirs() }
+        val names = com.drivedeck.tubedeck.ui.theme.DeckThemeCatalog.presets.map { it.name } + listOf("NOVA", "AXIS", "AURA")
+        try {
+            for (name in names) {
+                val independent = name in listOf("NOVA", "AXIS", "AURA")
+                val profile = com.drivedeck.tubedeck.ui.theme.DeckThemeCatalog.get(if(independent) original.appearancePreset else name)
+                onMain {
+                    repository.updateSettings(repository.settings.value.copy(
+                        interfaceMode=if(independent) name else "Standard",
+                        appearancePreset=profile.name, themeAccentArgb=profile.accentArgb,
+                        themeBackgroundArgb=profile.backgroundArgb, themeTextArgb=profile.textArgb,
+                        themeAppearanceMode="Preset", desktopYoutubeUiEnabled=false,
+                        autoRotatePlayback=false, xyAutoCompatibilityMode=false, lowResourceMode=false,
+                        novaIntensity="Balanced",axisIntensity="Balanced",auraIntensity="Balanced"))
+                }
+                val activity = launchNative(fixture, "Theme player fixture — "+name)
+                try {
+                    await("native player ready $name", 25_000L) { onMain { player(activity)?.duration?.let { it>1000L } == true } }
+                    for ((orientation,label) in listOf(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT to "portrait", ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE to "landscape")) {
+                        onMain { activity.requestedOrientation=orientation; player(activity)?.pause() }
+                        await("player orientation $name $label",15000L) { onMain { activity.resources.configuration.orientation == if(label=="portrait") android.content.res.Configuration.ORIENTATION_PORTRAIT else android.content.res.Configuration.ORIENTATION_LANDSCAPE } }
+                        if(node("Black screen, continue audio")==null) {
+                            val center=screenCenter()
+                            tap(center.first,center.second)
+                        }
+                        awaitNode("Black screen, continue audio")
+                        val bitmap=checkNotNull(uiAutomation.takeScreenshot())
+                        try {
+                            check(bitmap.width>200 && bitmap.height>200)
+                            File(output,name.replace(' ','-')+"-"+label+".png").outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG,100,it)) }
+                        } finally { bitmap.recycle() }
+                        checkpoint("native player captured $name $label")
+                    }
+                } finally { onMain { activity.finish() } }
+            }
+        } finally { onMain { repository.updateSettings(original) } }
     }
 
     private fun checkpoint(stage: String) {

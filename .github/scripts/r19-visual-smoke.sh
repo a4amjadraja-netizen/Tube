@@ -14,3 +14,8 @@ adb shell am instrument -w -e phase visual "$runner" | tee evidence/visual-test.
 adb pull /sdcard/Android/data/com.aistudio.tubedeck.kxmvd.preview218/files/r19-visual evidence/
 grep -q VISUAL_SMOKE_PASSED evidence/visual-test.txt
 test "$(find evidence -name '*.png' | wc -l)" -eq 48
+
+adb shell am instrument -w -e phase watch-visual "$runner" | tee evidence/watch-visual-test.txt
+grep -q WATCH_VISUAL_PASSED evidence/watch-visual-test.txt
+adb pull /sdcard/Android/data/com.aistudio.tubedeck.kxmvd.preview218/files/r21-watch evidence/
+test "$(find evidence/r21-watch -name '*.png' | wc -l)" -eq 34
