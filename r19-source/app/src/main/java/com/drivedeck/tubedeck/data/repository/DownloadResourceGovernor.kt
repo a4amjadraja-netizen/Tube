@@ -16,6 +16,7 @@ import android.os.PowerManager
  */
 internal object DownloadResourceGovernor {
     fun targetConcurrency(context: Context): Int {
+        if (com.drivedeck.tubedeck.player.DevicePerformancePolicy.detect(context)) return 1
         // Some inexpensive Android TV ROMs omit services or throw when querying
         // broken vendor power/thermal implementations. Falling back to one
         // worker is safer than crashing the entire download scheduler.

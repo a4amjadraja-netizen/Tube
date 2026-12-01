@@ -21,6 +21,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import com.drivedeck.tubedeck.player.DevicePerformancePolicy
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -59,9 +61,10 @@ fun TubeDeckTheme(
     val profile = if (nova) DeckThemeCatalog.nova.copy(accentArgb=novaAccentArgb,backgroundArgb=novaBackgroundArgb,cornerRadiusDp=novaLayout.radius,contentGapDp=novaLayout.gap,navigationHeightDp=novaLayout.dockHeight,navigationRailWidthDp=novaLayout.railWidth) else DeckVisualPolicy.profile(DeckThemeCatalog.get(appearancePreset), themeDensity, themeRadiusDp)
     val context = LocalContext.current
     val systemDark = isSystemInDarkTheme()
-    val lowRam = (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true
-    val effectivePerformance = if (nova) NovaPolicy.performance(novaIntensity, lowRam || car || lowResource) else performance
-    val visuals = DeckVisualPolicy.visuals(effectivePerformance, lowRam, car || profile.surfaceStyle == DeckSurfaceStyle.AUTOMOTIVE, lowResource, motion, ambient).copy(thumbnailRatio = if(nova) "Theme" else thumbnailRatio, sidebar = sidebar, haptics = haptics && !car)
+    val lowRam = remember(context) { DevicePerformancePolicy.detect(context) }
+    val constrained = lowRam || car || lowResource
+    val effectivePerformance = if (nova) NovaPolicy.performance(novaIntensity, constrained) else performance
+    val visuals = DeckVisualPolicy.visuals(effectivePerformance, lowRam, car || profile.surfaceStyle == DeckSurfaceStyle.AUTOMOTIVE, constrained, motion, ambient).copy(thumbnailRatio = if(nova) "Theme" else thumbnailRatio, sidebar = sidebar, haptics = haptics && !constrained)
     val forcedDark = if (nova) null else when (appearanceMode) { "System" -> systemDark; "Dark" -> true; "Light" -> false; else -> null }
     val selectedBg = when (forcedDark) {
         true -> if (profile.surfaceStyle == DeckSurfaceStyle.OLED) 0xFF000000L else if (Color(profile.backgroundArgb.toInt()).luminance() < .5f) profile.backgroundArgb else if (profile.name.startsWith("YouTube")) 0xFF0F0F0FL else 0xFF151321L

@@ -654,8 +654,9 @@ fun NativeExoPlayer(
     val context = LocalContext.current
     val activity = context as? Activity
     val carHeadUnit = xyAutoCompatibilityMode
-    val resourceLimits = remember(context, carHeadUnit, lowResourceMode) {
-        if (lowResourceMode) PlaybackResourcePolicy.choose(true, 160, 2, true)
+    val constrainedDevice = remember(context) { com.drivedeck.tubedeck.player.DevicePerformancePolicy.detect(context) }
+    val resourceLimits = remember(context, carHeadUnit, lowResourceMode, constrainedDevice) {
+        if (lowResourceMode || constrainedDevice) PlaybackResourcePolicy.choose(true, 160, 2, true)
         else PlaybackResourcePolicy.detect(context.applicationContext, carHeadUnit)
     }
     val latestForegroundPlaybackAllowed by rememberUpdatedState(foregroundPlaybackAllowed)
@@ -1009,12 +1010,14 @@ fun NativeExoPlayer(
             desktopPageError = true
         } finally { desktopPageLoading = false }
     }
-    val availableRelated = (readyUnplayed + fallbackRecommendations + desktopRelated).distinctBy { it.videoId }
-    val shelfRelated = availableRelated.asSequence()
-        .filter { it.videoId != sourceVideoId &&
+    val availableRelated = remember(readyUnplayed, fallbackRecommendations, desktopRelated) {
+        (readyUnplayed + fallbackRecommendations + desktopRelated).distinctBy { it.videoId }
+    }
+    val shelfRelated = remember(availableRelated, sourceVideoId, hideWatchedRecommendations, playedVideoIds, lowResourceMode) {
+        availableRelated.asSequence().filter { it.videoId != sourceVideoId &&
             (!hideWatchedRecommendations || it.videoId !in playedVideoIds)
-        }.distinctBy { it.videoId }
-        .take(if (lowResourceMode) 6 else 12).toList()
+        }.take(if (lowResourceMode) 6 else 12).toList()
+    }
 
     // Start companion recovery after the first video frame; opening cards is optional.
     // The attempt flag is deliberately NOT an effect key (it used to cancel its own request).
@@ -1935,8 +1938,8 @@ fun NativeExoPlayer(
         }
     }
 
-    LaunchedEffect(firstFrameRendered, resolved?.relatedVideos, autoLoadUpNext, lowResourceMode) {
-        if (!firstFrameRendered || !autoLoadUpNext || lowResourceMode) return@LaunchedEffect
+    LaunchedEffect(firstFrameRendered, resolved?.relatedVideos, autoLoadUpNext, resourceLimits) {
+        if (!firstFrameRendered || !autoLoadUpNext || resourceLimits.constrained) return@LaunchedEffect
         // Up Next prefetch is optional because even post-first-frame extraction can compete for
         // network/CPU on modest devices. When disabled in Settings no related item is prewarmed.
         resolved?.relatedVideos.orEmpty()
@@ -2037,15 +2040,17 @@ fun NativeExoPlayer(
     // caused visible black frames and decoder churn, so Auto chooses the safest representation
     // when playback starts (or when the user explicitly re-selects Auto) and keeps it stable.
 
-    LaunchedEffect(isPlaying) {
+    val latestControlsVisible by rememberUpdatedState(controlsVisible)
+    val latestSponsorSegments by rememberUpdatedState(sponsorSegments)
+    LaunchedEffect(isPlaying, resourceLimits.constrained) {
         while (isPlaying) {
             currentPosition = exoPlayer.currentPosition
             onPlaybackPositionChanged(currentPosition)
             val seconds = currentPosition / 1000f
-            sponsorSegments.firstOrNull { seconds >= it.startTime && seconds < it.endTime - .1f }?.let {
+            latestSponsorSegments.firstOrNull { seconds >= it.startTime && seconds < it.endTime - .1f }?.let {
                 exoPlayer.seekTo((it.endTime * 1000).toLong())
             }
-            delay(250)
+            delay(com.drivedeck.tubedeck.player.DevicePerformancePolicy.positionPollMs(resourceLimits.constrained, latestControlsVisible, latestSponsorSegments.isNotEmpty()))
         }
     }
 
@@ -2598,7 +2603,7 @@ fun NativeExoPlayer(
                     firstFocus = tvCardsFocus,
                     allowAnimatedPreviews = FocusAnimatedThumbs.eligible(
                         requested = animatedCardPreviews,
-                        lowResourceMode = lowResourceMode,
+                        lowResourceMode = resourceLimits.constrained,
                         pictureInPicture = inPictureInPicture,
                         blackout = com.drivedeck.tubedeck.data.repository.TubeDeckRepository.get(context)
                             .screenBlackoutEnabled.collectAsState().value,

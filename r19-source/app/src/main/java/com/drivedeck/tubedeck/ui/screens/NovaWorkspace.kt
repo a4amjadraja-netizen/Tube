@@ -57,6 +57,7 @@ internal fun NovaWorkspace(
     val context=LocalContext.current
     val store=remember(context){NovaLibrary.get(context)}
     val library by store.state.collectAsState()
+    val laterIds = remember(library.later) { library.later.map { it.videoId }.toSet() }
     var pinEditor by rememberSaveable { mutableStateOf(false) }
     var pinDraft by rememberSaveable { mutableStateOf("") }
     var collection by rememberSaveable { mutableStateOf("Relevant") }
@@ -73,6 +74,8 @@ internal fun NovaWorkspace(
     BoxWithConstraints(modifier.fillMaxSize().background(NovaInk).testTag("nova_workspace")) {
         val wide = NovaPolicy.wide(maxWidth.value.toInt(),maxHeight.value.toInt())
         val columns = if(layout.name=="Lite") 1 else NovaPolicy.columns(maxWidth.value.toInt())
+        val resultRows = remember(results, columns) { results.chunked(columns) }
+        val collectionRows = remember(chosen.second, columns) { chosen.second.chunked(columns) }
         LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(layout.gap.dp),verticalArrangement=Arrangement.spacedBy(layout.gap.dp)) {
             item("command") {
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
@@ -96,7 +99,7 @@ internal fun NovaWorkspace(
                     }
                     if(resultStatus.isNotBlank()) Text(resultStatus,color=NovaMuted,fontSize=12.sp)
                 }
-                items(results.chunked(columns)) { row -> NovaTileRow(row,columns,play,library.later.map { it.videoId }.toSet(),store::toggleLater) }
+                items(resultRows) { row -> NovaTileRow(row,columns,play,laterIds,store::toggleLater) }
                 item("result_more") {
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                         if(moreResults) OutlinedButton(onClick=loadResults){Text("Load more")}
@@ -155,7 +158,7 @@ internal fun NovaWorkspace(
                     }
                     if(chosen.second.isEmpty()) Text(if(collection in loading) "Loading…" else "Nothing here yet. Search to discover something new.",color=NovaMuted,fontSize=13.sp)
                 }
-                items(chosen.second.chunked(columns)) { row -> NovaTileRow(row,columns,play,library.later.map { it.videoId }.toSet(),store::toggleLater) }
+                items(collectionRows) { row -> NovaTileRow(row,columns,play,laterIds,store::toggleLater) }
                 if(collection!="Live" && collection!="Watch later" && collection !in exhausted) item("more") {
                     OutlinedButton(onClick={loadFeed(collection)},enabled=collection !in loading,modifier=Modifier.fillMaxWidth()) { Text(if(collection in loading)"Loading…" else "Load more "+collection.lowercase()) }
                 }

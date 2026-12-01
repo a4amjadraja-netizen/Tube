@@ -209,6 +209,7 @@ class MainActivity : ComponentActivity() {
             val activeAppearance = previewAppearance ?: settings
             val sceneMotion = remember { com.drivedeck.tubedeck.ui.theme.DeckSceneMotion() }
             val sceneView = androidx.compose.ui.platform.LocalView.current
+             val constrainedDevice = remember { com.drivedeck.tubedeck.player.DevicePerformancePolicy.detect(applicationContext) }
             TubeDeckTheme(
                 fontScale = activeAppearance.fontScale,
                 accentArgb = activeAppearance.themeAccentArgb,
@@ -224,7 +225,8 @@ class MainActivity : ComponentActivity() {
                 lowResource = activeAppearance.lowResourceMode, car = activeAppearance.xyAutoCompatibilityMode,
                 sceneMotion = sceneMotion
             ) {
-                val googleSession = remember { GoogleAccountSession.get(applicationContext) }
+                val allowSceneMotion = com.drivedeck.tubedeck.ui.theme.LocalDeckVisuals.current.motion
+                 val googleSession = remember { GoogleAccountSession.get(applicationContext) }
                 val googleAccount by googleSession.account.collectAsStateWithLifecycle()
                 val googleAuthStatus by googleSession.status.collectAsStateWithLifecycle()
                 val googleDevicePrompt by googleSession.devicePrompt.collectAsStateWithLifecycle()
@@ -591,7 +593,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 fun openEmbedded(media: OfflineMedia) {
-                    sceneMotion.begin(media.thumbnailUrl, settings.themeMotionEnabled && !settings.lowResourceMode && !settings.xyAutoCompatibilityMode && settings.themePerformance != "Performance")
+                    sceneMotion.begin(media.thumbnailUrl, allowSceneMotion)
                     PlaybackSessionRegistry.stopForWeb()
                     pauseBrowserMediaForSwitch()
                     val previous = BackgroundAudioController.takeSnapshotAndStop(applicationContext)
@@ -1216,7 +1218,7 @@ class MainActivity : ComponentActivity() {
                                             if (miniPlayer && currentScreen == ActiveScreen.BROWSER) closeEmbedded()
                                             val warmUrl = webViewInstance?.url ?: currentUrl
                                             val warmVideoId = YoutubeUrls.videoId(warmUrl)
-                                            if (warmVideoId != null && warmVideoId != lastWebResolverWarmVideoId) {
+                                            if (!constrainedDevice && !settings.lowResourceMode && !settings.xyAutoCompatibilityMode && warmVideoId != null && warmVideoId != lastWebResolverWarmVideoId) {
                                                 lastWebResolverWarmVideoId = warmVideoId
                                                 YoutubeStreamResolver.prefetch(applicationContext, warmUrl)
                                             }
@@ -1408,7 +1410,7 @@ class MainActivity : ComponentActivity() {
                                     onGoogleAccountClick = onGoogleAccountClick,
                                     onPreviewSettings = { previewAppearance = it },
                                     onSaveSettings = {
-                                        if (playingMedia == null && settings.themeMotionEnabled && !settings.lowResourceMode && !settings.xyAutoCompatibilityMode && settings.themePerformance != "Performance" && (it.appearancePreset != settings.appearancePreset || it.themeAppearanceMode != settings.themeAppearanceMode || it.interfaceMode != settings.interfaceMode)) sceneMotion.capture(sceneView)
+                                        if (playingMedia == null && allowSceneMotion && (it.appearancePreset != settings.appearancePreset || it.themeAppearanceMode != settings.themeAppearanceMode || it.interfaceMode != settings.interfaceMode)) sceneMotion.capture(sceneView)
                                         // Auto-saving multiple controls must not erase a pending
                                         // desktop/home navigation preference changed moments ago.
                                         if (it.desktopYoutubeUiEnabled != settings.desktopYoutubeUiEnabled ||

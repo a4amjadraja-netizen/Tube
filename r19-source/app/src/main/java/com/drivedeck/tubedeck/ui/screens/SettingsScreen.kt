@@ -556,7 +556,7 @@ fun SettingsScreen(
                         FilterChip(selected = themePerformance == mode, onClick = { themePerformance = mode }, label = { Text(mode) })
                     }
                 }
-                Text("Auto minimizes effects on low-RAM devices and in car mode. Playback performance controls remain independent.", color = TubeDeckTextSecondary, fontSize = 12.sp)
+                Text("Low-RAM and car hardware automatically use lighter effects without changing the selected theme or manual video quality.", color = TubeDeckTextSecondary, fontSize = 12.sp)
                 ToggleRow("Interface motion", themeMotionEnabled) { themeMotionEnabled = it }
                 ToggleRow("Ambient tonal backgrounds", themeAmbientEnabled) { themeAmbientEnabled = it }
                 Spacer(Modifier.height(10.dp))
