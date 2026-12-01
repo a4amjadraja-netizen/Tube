@@ -52,6 +52,7 @@ fun TubeDeckBottomBar(
         shape = dockShape,
         tonalElevation = if (profile.surfaceStyle == DeckSurfaceStyle.OLED || LocalDeckVisuals.current.performance == "Performance") 0.dp else 3.dp
     ) {
+        @Composable fun DockContent() {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -115,6 +116,8 @@ fun TubeDeckBottomBar(
                 modifier = Modifier.size(48.dp)
             )
         }
+        }
+        if (floating) AuroraAtmosphere(Modifier.fillMaxWidth()) { DockContent() } else DockContent()
     }
 }
 

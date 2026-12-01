@@ -1,0 +1,9 @@
+# R19 consolidated follow-up implementation status
+
+The original full design contract remains mandatory. This commit adds Studio thumbnail proportions, sidebar and dock positioning, haptic feedback, optional palette background transitions, adaptive collapsing home category strip and compact search, focus scaling, animated download progress, a mini-player width transition, decorative Aurora artwork blur and animation (Android 12+ for blur), and a strict two-variant build/test gate with dependency cache/retries.
+
+**Limitations:** Decorative blur is not true behind-content glass refraction; motion coverage is partial, and the theme background transition is not a full screen crossfade. Shared-element thumbnail-to-player transition and full mini-player expand animation are not yet implemented. Haptics and thumbnail proportions are applied to selected relevant components, not audited app-wide. No external screenshots or physical devices have been tested. Visual parity, complete icon overhaul, web-player parity, and functional/device regressions are not certified.
+
+**Signing:** The prior R18 preview and R19 preview certificates differ. If the original compatible debug keystore is available, store its base64 encoding privately as GitHub Actions secret MYTUBE_COMPATIBLE_DEBUG_KEY_B64 (standard debug alias/password as already configured). Never commit signing keys. If unavailable, a new debug-signed candidate is built; direct upgrade is not guaranteed. This workflow cannot recover the old private key from a public APK. Final release requires a stable signing arrangement and an installation/migration plan protecting user data.
+
+**Release:** Keep the R18 release and main branch unchanged. Build both ABI variants and run both unit test suites. Do not declare final or publish as fully compliant on CI success alone.
