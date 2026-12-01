@@ -1,0 +1,54 @@
+name: R19 prepare auditable Android source
+on:
+  push:
+    branches: [r19-premium-overhaul]
+    paths: ['.github/workflows/r19-prepare-source.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract verified R18 baseline without altering archive
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import zipfile, pathlib, shutil, stat
+          z = zipfile.ZipFile("MyTube-v2.1.8-R18-GIT-READY-SOURCE.zip")
+          assert z.testzip() is None
+          root = pathlib.Path("r19-source")
+          assert not root.exists(), "Source already staged; do not overwrite"
+          for item in z.infolist():
+              p = pathlib.PurePosixPath(item.filename)
+              assert not p.is_absolute() and ".." not in p.parts
+              assert not stat.S_ISLNK(item.external_attr >> 16)
+              if any(x in {".git",".github",".gradle",".idea","build","__pycache__"} for x in p.parts):
+                  continue
+              if p.name in {"local.properties","keystore.properties",".env"} or p.suffix.lower() in {".jks",".keystore",".p12",".apk",".aab"}:
+                  continue
+              dest = root.joinpath(*p.parts)
+              if item.is_dir():
+                  dest.mkdir(parents=True, exist_ok=True)
+              else:
+                  dest.parent.mkdir(parents=True, exist_ok=True)
+                  with z.open(item) as src, dest.open("wb") as out:
+                      shutil.copyfileobj(src,out)
+          assert (root/"gradlew").is_file()
+          assert (root/"app/build.gradle.kts").is_file() or (root/"app/build.gradle").is_file()
+          import re
+          p = root/"app/src/main/java/com/drivedeck/tubedeck/ui/screens/DriveDeckScreen.kt"
+          lines = p.read_text(encoding="utf-8").splitlines(keepends=True)
+          assert len(lines)>1402
+          lines[1402], n = re.subn(r'(?<![\w.])maxWidth\b','this@BoxWithConstraints.maxWidth',lines[1402],count=1)
+          assert n==1
+          p.write_text("".join(lines),encoding="utf-8")
+          PY
+          chmod +x r19-source/gradlew
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f r19-source
+          git diff --cached --stat
+          git commit -m "R19: extract R18 source and retain validated compilation fix"
+          git push origin HEAD:r19-premium-overhaul
