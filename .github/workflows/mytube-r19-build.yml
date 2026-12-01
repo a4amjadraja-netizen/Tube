@@ -53,6 +53,12 @@ jobs:
             keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" -storetype JKS
           fi
           keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
+      - name: Generate deterministic native playback test fixture
+        run: |
+          set -euo pipefail
+          command -v ffmpeg >/dev/null || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          mkdir -p r19-source/app/src/androidTest/assets
+          ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc2=size=640x360:rate=24 -f lavfi -i sine=frequency=440:sample_rate=44100 -t 30 -c:v libx264 -pix_fmt yuv420p -c:a aac -movflags +faststart r19-source/app/src/androidTest/assets/blackout-fixture.mp4
       - name: Build configured Android APK variants
         run: |
           set -euo pipefail
@@ -91,6 +97,21 @@ jobs:
           name: MyTube-R19-instrumentation
           path: r19-source/app/build/outputs/apk/androidTest/universal/debug/*.apk
           if-no-files-found: error
+      - name: Package matching source
+        run: |
+          git archive --format=zip --output=MyTube-R21-Source.zip HEAD r19-source .github
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyTube-R21-Source
+          path: MyTube-R21-Source.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyTube-R21-ARM64
+          path: dist/app-arm64-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyTube-R21-Universal
+          path: dist/app-universal-debug.apk
   emulator-visual:
     needs: build
     runs-on: ubuntu-latest
