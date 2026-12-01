@@ -76,7 +76,7 @@ fun SearchAssistField(
     val profile = LocalDeckThemeProfile.current
     val identity=StandardIdentities.of(profile.name)
     val effectivePlaceholder=if(profile.name=="NOVA" || profile.name=="YouTube Classic" || query.isNotBlank())placeholder else identity.search
-    val textSize = SearchLayoutPolicy.textSizeSp(tvMode || profile.surfaceStyle == DeckSurfaceStyle.AUTOMOTIVE).sp
+    val textSize = (SearchLayoutPolicy.textSizeSp(tvMode || profile.surfaceStyle == DeckSurfaceStyle.AUTOMOTIVE) * when(identity.nav){ StandardNav.TEXT_MENU,StandardNav.MONO -> .90f; StandardNav.TV,StandardNav.COCKPIT -> 1.08f; else -> 1f }).sp
     val searchStyle = TextStyle(fontFamily = profile.fontFamily,
         fontWeight = if(identity.nav in setOf(StandardNav.TV,StandardNav.COCKPIT,StandardNav.EXPRESSIVE)) FontWeight.Medium else FontWeight.Normal, fontSize = textSize, lineHeight = (if (tvMode) 24 else 22).sp,
         letterSpacing = 0.sp)
@@ -86,11 +86,11 @@ fun SearchAssistField(
                 Icon(Icons.Default.Search, "Open search", tint = TubeDeckTextPrimary, modifier = Modifier.size(24.dp))
             }
         } else {
-            val shape = RoundedCornerShape(DeckVisualPolicy.searchRadius(LocalDeckThemeProfile.current).dp)
+            val shape = RoundedCornerShape(when(identity.nav){StandardNav.MARQUEE,StandardNav.DIRECTORY,StandardNav.TEXT_MENU,StandardNav.MONO->0.dp;StandardNav.SHOWCASE,StandardNav.GLASS->28.dp;else->DeckVisualPolicy.searchRadius(profile).dp})
             Box(Modifier.widthIn(max = 640.dp).fillMaxWidth().heightIn(min = 48.dp)
                 .clickable(role = Role.Button, onClick = { begin() }), contentAlignment = Alignment.Center) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).background(TubeDeckSurfaceVariant, shape)
-                    .border(1.dp, TubeDeckSurfaceVariant, shape).padding(horizontal = 14.dp, vertical = 8.dp),
+                    .border(1.dp, if(identity.nav in setOf(StandardNav.COCKPIT,StandardNav.DIRECTORY,StandardNav.CATALOG)) TubeDeckActionText.copy(alpha=.65f) else TubeDeckSurfaceVariant, shape).padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     if(identity.nav in setOf(StandardNav.DESKTOP,StandardNav.CATALOG,StandardNav.COCKPIT,StandardNav.DIRECTORY)) { Icon(Icons.Default.Search,"Search",tint=TubeDeckActionText,modifier=Modifier.size(20.dp));Spacer(Modifier.width(8.dp)) }
                     Text(query.ifBlank { effectivePlaceholder }, style = searchStyle,

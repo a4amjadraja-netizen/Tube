@@ -668,6 +668,8 @@ fun NativeExoPlayer(
     // accessibility/size preference; never compromise transport actions.
     // Each featured theme gets a different control rhythm and silhouette.
     val identity=StandardIdentities.of(playerTheme.name)
+    val playerIdentity=ThemePlayerIdentities.of(playerTheme.name)
+    val dockTransport=playerIdentity.placement == TransportPlacement.DOCK && playerTheme.name != "YouTube Desktop"
     val chromeScale=identity.scale
     val controllerScale=(playerControllerScale*chromeScale).coerceIn(.80f,1.75f)
     val controllerHeight=(38f*controllerScale).coerceIn(44f,62f).dp
@@ -1272,16 +1274,16 @@ fun NativeExoPlayer(
     val compactPortrait = isPortrait && !isFullscreen && !inPictureInPicture && !isPipMode(activity)
     val watchPrefs = remember(context) { context.getSharedPreferences("mytube_watch_layout", Context.MODE_PRIVATE) }
     val layoutKey = playerTheme.name
-    var nativeTheater by rememberSaveable(layoutKey) { mutableStateOf(watchPrefs.getBoolean("theater_$layoutKey", false)) }
+    var nativeTheater by rememberSaveable(layoutKey) { mutableStateOf(watchPrefs.getBoolean("theater_$layoutKey", playerIdentity.theater)) }
     var playerFraction by rememberSaveable(layoutKey) { mutableFloatStateOf(watchPrefs.getFloat("split_$layoutKey", 1f - watchPresentation.sideFraction).coerceIn(.50f, .80f)) }
     val stackKey = "stack_${layoutKey}_${if (isPortrait) "portrait" else "landscape"}"
     var stackedFraction by rememberSaveable(stackKey) { mutableFloatStateOf(watchPrefs.getFloat(stackKey,
         if (isPortrait) (configuration.screenWidthDp / watchPresentation.portraitPlayerRatio / configuration.screenHeightDp.coerceAtLeast(1)).coerceIn(.25f, .60f) else .58f).coerceIn(.25f, .70f)) }
     val companionStateHolder = rememberSaveableStateHolder()
     val studioSidebar = LocalDeckVisuals.current.sidebar
-    var playlistOnLeft by rememberSaveable(layoutKey) { mutableStateOf(DeckVisualPolicy.sidebarLeft(studioSidebar, watchPrefs.getBoolean("left_$layoutKey", false))) }
+    var playlistOnLeft by rememberSaveable(layoutKey) { mutableStateOf(DeckVisualPolicy.sidebarLeft(studioSidebar, watchPrefs.getBoolean("left_$layoutKey", playerIdentity.leftQueue))) }
     LaunchedEffect(studioSidebar, layoutKey) { playlistOnLeft = DeckVisualPolicy.sidebarLeft(studioSidebar, playlistOnLeft) }
-    var compactQueue by rememberSaveable(layoutKey) { mutableStateOf(watchPrefs.getBoolean("compact_$layoutKey", playerTheme.playerChrome != DeckPlayerChrome.LIVING_ROOM && playerTheme.playerChrome != DeckPlayerChrome.CINEMA)) }
+    var compactQueue by rememberSaveable(layoutKey) { mutableStateOf(watchPrefs.getBoolean("compact_$layoutKey", playerIdentity.compactQueue)) }
     fun saveWatchLayout() {
         watchPrefs.edit().putBoolean("theater_$layoutKey", nativeTheater)
             .putFloat("split_$layoutKey", playerFraction).putFloat(stackKey, stackedFraction)
@@ -2724,8 +2726,11 @@ fun NativeExoPlayer(
                 Box(
                     Modifier.fillMaxSize()
                         .onFocusChanged { tvControlsFocused = it.hasFocus }
-                        .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = controlScrim),
-                            Color.Black.copy(alpha = controlScrim / 2f), Color.Black.copy(alpha = (controlScrim + .24f).coerceAtMost(.85f)))))
+                        .then(when(ThemePlayerIdentities.shell(playerTheme.name, resourceLimits.constrained || LocalDeckVisuals.current.performance == "Performance")) {
+                            WatchShell.FLAT -> Modifier.background(Color.Black.copy(alpha=controlScrim * .45f))
+                            WatchShell.GRADIENT -> Modifier.background(Brush.verticalGradient(listOf(Color.Black.copy(alpha=controlScrim),Color.Transparent,Color.Black.copy(alpha=(controlScrim+.24f).coerceAtMost(.85f)))))
+                            WatchShell.EDGE -> Modifier.background(Brush.verticalGradient(listOf(Color.Black.copy(alpha=.8f),Color.Transparent,Color.Transparent,Color.Black.copy(alpha=.85f))))
+                        })
                         .windowInsetsPadding(WindowInsets.safeDrawing)
                 ) {
                     Row(
@@ -2745,7 +2750,7 @@ fun NativeExoPlayer(
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.White)
                         }
                         Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
-                            Text(media.title, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(media.title, color = Color.White, fontFamily=playerTheme.fontFamily, fontSize=playerIdentity.titleSp.sp, fontWeight = FontWeight.Bold, maxLines = if(compactPortrait)1 else playerIdentity.titleLines, overflow = TextOverflow.Ellipsis)
                             Text(
                                 "${if (autoQuality) "Auto • ${selectedHeight}p" else qualityLabel} • ${playbackSpeed}x • ${resizeModeLabel(resizeMode)}${if (liveDubEnabled) " • Dub ${LiveDubLanguages.label(dubTargetCode)}" else ""}",
                                 color = Color.White.copy(alpha = .72f),
@@ -2806,7 +2811,7 @@ fun NativeExoPlayer(
                         }
                     }
 
-                    if (firstFrameRendered) {
+                    if (firstFrameRendered && !dockTransport && (!isDesktopWatch || tvNavigation)) {
                         val currentVideoId = YoutubeUrls.videoId(media.mediaUri).orEmpty()
                         val suggestedNext = resolved?.relatedVideos
                             ?.firstOrNull { it.videoId.isNotBlank() && it.videoId != currentVideoId }
@@ -2866,9 +2871,9 @@ fun NativeExoPlayer(
                         Modifier.fillMaxWidth()
                             .align(Alignment.BottomCenter)
                             .then(if (compactPortrait || (isDesktopWatch && !isFullscreen)) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars))
-                            .padding(horizontal = if (playerTheme.playerChrome == DeckPlayerChrome.CINEMA) 18.dp else 10.dp, vertical = 1.dp)
-                            .clip(RoundedCornerShape(if(playerTheme.name=="NOVA") LocalNovaDesign.current.layout.radius.dp else if (playerTheme.playerChrome == DeckPlayerChrome.CINEMA) 18.dp else 6.dp))
-                            .background(if(playerTheme.name=="NOVA") Color.Black.copy(alpha=if(LocalNovaDesign.current.layout.name=="Lite") .82f else .92f) else Color.Black.copy(alpha = if (playerTheme.playerChrome == DeckPlayerChrome.DESKTOP) .72f else .20f))
+                            .padding(horizontal = playerIdentity.dockInset.dp, vertical = 1.dp)
+                            .clip(RoundedCornerShape(if(playerTheme.name=="NOVA") LocalNovaDesign.current.layout.radius.dp else playerIdentity.dockRadius.dp))
+                            .background(Color.Black.copy(alpha=if(playerTheme.name=="NOVA" && LocalNovaDesign.current.layout.name=="Lite") .82f else playerIdentity.dockOpacity))
                             .padding(horizontal = 4.dp, vertical = 2.dp)
                     ) {
                         if(playerTheme.name=="NOVA" && LocalNovaDesign.current.layout.name!="Lite") Row(Modifier.fillMaxWidth().padding(horizontal=5.dp),verticalAlignment=Alignment.CenterVertically) {
@@ -2927,15 +2932,26 @@ fun NativeExoPlayer(
                             }
                         )
                         }
-                        if (isDesktopWatch) SeekSection()
-                        if (!isDesktopWatch) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        if (isDesktopWatch || playerIdentity.seekFirst) SeekSection()
+                        if (!isDesktopWatch && !dockTransport) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(formatDuration(currentPosition), color = Color.White, fontSize = 9.sp)
                             Spacer(Modifier.weight(1f))
                             Text(formatDuration(duration), color = Color.White.copy(alpha = .75f), fontSize = 9.sp)
                         }
+                        if(dockTransport) Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)) {
+                            IconButton(onClick={onPreviousItem?.invoke()},enabled=onPreviousItem!=null,modifier=Modifier.size(controllerHeight)){Icon(Icons.Default.SkipPrevious,"Previous video",tint=Color.White)}
+                            Surface(onClick={if(isPlaying)exoPlayer.pause() else exoPlayer.play();controlsVisible=true},shape=transportShape,color=transportColor,modifier=Modifier.focusRequester(tvPlayPauseFocus).size(controllerHeight).tvInputHighlight(transportShape)) {
+                                Box(contentAlignment=Alignment.Center){Icon(if(isPlaying)Icons.Default.Pause else Icons.Default.PlayArrow,"Play/Pause",tint=bestReadableText(transportColor),modifier=Modifier.size(controllerIconSize))}
+                            }
+                            IconButton(onClick={dispatchNextKey()},enabled=sharedNextAction!=null,modifier=Modifier.size(controllerHeight)){Icon(Icons.Default.SkipNext,"Next video",tint=Color.White)}
+                            Column(Modifier.weight(1f)) {
+                                if(!compactPortrait && playerIdentity.label.isNotBlank())Text(playerIdentity.label,color=TubeDeckAccentCyan,fontSize=9.sp,maxLines=1)
+                                Text("${formatDuration(currentPosition)} / ${formatDuration(duration)}",color=Color.White,fontSize=11.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+                            }
+                        }
                         if (isDesktopWatch && !tvNavigation) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                IconButton(onClick = { if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play(); controlsVisible = true }, modifier = Modifier.size(40.dp)) {
+                                IconButton(onClick = { if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play(); controlsVisible = true }, modifier = Modifier.size(40.dp).focusRequester(tvPlayPauseFocus)) {
                                     Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "Play/Pause", tint = Color.White)
                                 }
                                 if (desktopControlWidth >= 270.dp) IconButton(onClick = { dispatchNextKey() }, enabled = sharedNextAction != null, modifier = Modifier.size(36.dp)) {
@@ -3224,7 +3240,7 @@ fun NativeExoPlayer(
                                 }
                             }
                         }
-                        if (!isDesktopWatch) SeekSection()
+                        if (!isDesktopWatch && !playerIdentity.seekFirst) SeekSection()
                     }
                 }
             }
@@ -4723,6 +4739,7 @@ private fun PortraitCompanionPanel(
     val relatedScrollState = rememberLazyListState()
     fun closeDetails() { showDescription = false; if (showComments) onToggleComments() }
     fun selectSection(destination: WatchSection) { requestedSection = destination.name; closeDetails() }
+    val panelIdentity=ThemePlayerIdentities.of(watchProfile.name)
     val desktopWatch = LocalDeckThemeProfile.current.name == "YouTube Desktop"
     val novaWatch = LocalDeckThemeProfile.current.name == "NOVA"
     Column(modifier = (if (ambientTint != null) modifier.background(Brush.verticalGradient(listOf(ambientTint, TubeDeckBackground))) else if (desktopWatch) modifier.background(TubeDeckBackground) else modifier.deckBackdrop()).imePadding()) {
@@ -4821,11 +4838,14 @@ private fun PortraitCompanionPanel(
                 sections.forEach { destination ->
                     val label = when (destination) { WatchSection.PLAYLIST -> "Playlist"; WatchSection.EPISODES -> "Episodes"; WatchSection.RELATED -> if (LocalDeckThemeProfile.current.name == "YouTube Desktop") "Up next" else presentation.heading }
                     val selected = section == destination && !showComments && !showDescription
-                    Surface(shape = RoundedCornerShape(7.dp), color = if (selected) TubeDeckTextPrimary else TubeDeckSurfaceVariant,
-                        modifier = Modifier.tvInputHighlight(RoundedCornerShape(7.dp)).clickable { selectSection(destination) }) {
-                        Text(label, color = if (selected) TubeDeckSurface else TubeDeckTextPrimary, fontSize = 11.sp,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp))
+                    val tabShape=RoundedCornerShape(when(panelIdentity.tabs){WatchTabStyle.PILL->20.dp;WatchTabStyle.BLOCK->3.dp;WatchTabStyle.UNDERLINE->0.dp})
+                    val tabBackground=when(panelIdentity.tabs){WatchTabStyle.PILL->if(selected)TubeDeckTextPrimary else TubeDeckSurfaceVariant;WatchTabStyle.BLOCK->if(selected)TubeDeckAccentCyan else TubeDeckSurfaceVariant;WatchTabStyle.UNDERLINE->Color.Transparent}
+                    val tabText=when(panelIdentity.tabs){WatchTabStyle.UNDERLINE->if(selected)TubeDeckActionText else TubeDeckTextSecondary;else->if(selected)bestReadableText(tabBackground) else TubeDeckTextPrimary}
+                    Surface(shape=tabShape,color=tabBackground,modifier=Modifier.tvInputHighlight(tabShape).clickable{selectSection(destination)}) {
+                        Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                            Text(label,color=tabText,fontFamily=watchProfile.fontFamily,fontSize=11.sp,fontWeight=if(selected)FontWeight.Bold else FontWeight.Normal,maxLines=1,modifier=Modifier.padding(horizontal=8.dp,vertical=8.dp))
+                            if(panelIdentity.tabs==WatchTabStyle.UNDERLINE && selected)Box(Modifier.width(34.dp).height(2.dp).background(TubeDeckActionText))
+                        }
                     }
                 }
                 if (showComments || showDescription) TextButton(onClick = { closeDetails() }, contentPadding = PaddingValues(4.dp)) { Text("Back to queue", fontSize = 11.sp) }
@@ -6104,8 +6124,11 @@ private fun CompactSeekBar(
     onSeekFinished: (Float) -> Unit
 ) {
     val normalized = progress.coerceIn(0f, 1f)
-    val desktopSeek = LocalDeckThemeProfile.current.name == "YouTube Desktop"
-    val seekColor = if (desktopSeek) Color(0xFFFF0033) else TubeDeckAccentCyan
+    val name = LocalDeckThemeProfile.current.name
+    val seek = ThemePlayerIdentities.of(name)
+    val desktopSeek = name == "YouTube Desktop"
+    val seekColor = if (name.startsWith("YouTube")) Color(0xFFFF0033) else TubeDeckAccentCyan
+    val trackCap = if(seek.roundTrack)StrokeCap.Round else StrokeCap.Butt
     Canvas(
         modifier = Modifier.fillMaxWidth()
             .height(20.dp)
@@ -6139,11 +6162,11 @@ private fun CompactSeekBar(
             color = Color.White.copy(alpha = .32f),
             start = Offset(0f, y),
             end = Offset(size.width, y),
-            strokeWidth = 3.dp.toPx(),
-            cap = StrokeCap.Round
+            strokeWidth = seek.trackDp.dp.toPx(),
+            cap = trackCap
         )
-        if (desktopSeek && bufferedProgress > normalized) drawLine(color = Color.White.copy(alpha = .58f),
-            start = Offset(0f, y), end = Offset(size.width * bufferedProgress.coerceIn(0f, 1f), y), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
+        if (bufferedProgress > normalized) drawLine(color = Color.White.copy(alpha = .58f),
+            start = Offset(0f, y), end = Offset(size.width * bufferedProgress.coerceIn(0f, 1f), y), strokeWidth = seek.trackDp.dp.toPx(), cap = trackCap)
         sponsorRanges.forEach { range ->
             val startX = size.width * range.first.coerceIn(0f, 1f)
             val endX = size.width * range.second.coerceIn(0f, 1f)
@@ -6170,14 +6193,15 @@ private fun CompactSeekBar(
             color = seekColor,
             start = Offset(0f, y),
             end = Offset(activeX, y),
-            strokeWidth = 3.dp.toPx(),
-            cap = StrokeCap.Round
+            strokeWidth = seek.trackDp.dp.toPx(),
+            cap = trackCap
         )
-        drawCircle(
-            color = seekColor,
-            radius = (if (desktopSeek) 6.dp else 4.5.dp).toPx(),
-            center = Offset(activeX, y)
-        )
+        val radius=seek.thumbDp.dp.toPx()
+        when(seek.thumb) {
+            SeekThumb.CIRCLE -> drawCircle(color=seekColor,radius=radius,center=Offset(activeX,y))
+            SeekThumb.BAR -> drawLine(color=seekColor,start=Offset(activeX,y-radius),end=Offset(activeX,y+radius),strokeWidth=3.dp.toPx(),cap=StrokeCap.Round)
+            SeekThumb.SQUARE -> drawRect(color=seekColor,topLeft=Offset(activeX-radius,y-radius),size=androidx.compose.ui.geometry.Size(radius*2,radius*2))
+        }
     }
 }
 
