@@ -233,6 +233,12 @@ class TubeDeckRepository private constructor(private val context: Context) {
             putString("novaIntensity", next.novaIntensity)
             putLong("novaAccentArgb", next.novaAccentArgb)
             putLong("novaBackgroundArgb", next.novaBackgroundArgb)
+            putString("axisIntensity", next.axisIntensity)
+            putLong("axisAccentArgb", next.axisAccentArgb)
+            putLong("axisBackgroundArgb", next.axisBackgroundArgb)
+            putString("auraIntensity", next.auraIntensity)
+            putLong("auraAccentArgb", next.auraAccentArgb)
+            putLong("auraBackgroundArgb", next.auraBackgroundArgb)
             putString("appearancePreset", next.appearancePreset)
             putFloat("fontScale", next.fontScale.coerceIn(0.95f, 1.45f))
             putLong("themeAccentArgb", next.themeAccentArgb)
@@ -339,10 +345,16 @@ class TubeDeckRepository private constructor(private val context: Context) {
         remotePreviousKeyCode = prefs.getInt("remotePreviousKeyCode", 0).coerceAtLeast(0),
         toolbarPlacement = prefs.getString("toolbarPlacement", "Auto")
             ?.takeIf { it in setOf("Auto", "Top", "Bottom", "Left", "Right") } ?: "Auto",
-        interfaceMode = prefs.getString("interfaceMode", "Standard")?.takeIf { it == "NOVA" } ?: "Standard",
+        interfaceMode = com.drivedeck.tubedeck.ui.theme.IndependentInterfaces.normalize(prefs.getString("interfaceMode", "Standard")),
         novaIntensity = prefs.getString("novaIntensity", "Balanced")?.takeIf { it in listOf("Lite","Balanced","Premium") } ?: "Balanced",
         novaAccentArgb = prefs.getLong("novaAccentArgb", 0xFFCBF56BL),
         novaBackgroundArgb = prefs.getLong("novaBackgroundArgb", 0xFF111713L),
+        axisIntensity = com.drivedeck.tubedeck.ui.theme.IndependentInterfaces.intensity(prefs.getString("axisIntensity", "Balanced")),
+        axisAccentArgb = prefs.getLong("axisAccentArgb", 0xFFFFBE55L),
+        axisBackgroundArgb = prefs.getLong("axisBackgroundArgb", 0xFF101820L),
+        auraIntensity = com.drivedeck.tubedeck.ui.theme.IndependentInterfaces.intensity(prefs.getString("auraIntensity", "Balanced")),
+        auraAccentArgb = prefs.getLong("auraAccentArgb", 0xFFE4B7D7L),
+        auraBackgroundArgb = prefs.getLong("auraBackgroundArgb", 0xFF17121CL),
         appearancePreset = prefs.getString("appearancePreset", "Glass Midnight") ?: "Glass Midnight",
         fontScale = prefs.getFloat("fontScale", 1.10f).coerceIn(0.95f, 1.45f),
         themeAccentArgb = prefs.getLong("themeAccentArgb", 0xFF00D2FFL),

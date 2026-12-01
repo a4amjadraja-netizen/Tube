@@ -166,6 +166,12 @@ fun SettingsScreen(
     var novaIntensity by remember { mutableStateOf(currentSettings.novaIntensity) }
     var novaAccentArgb by remember { mutableLongStateOf(currentSettings.novaAccentArgb) }
     var novaBackgroundArgb by remember { mutableLongStateOf(currentSettings.novaBackgroundArgb) }
+    var axisIntensity by remember { mutableStateOf(currentSettings.axisIntensity) }
+    var axisAccentArgb by remember { mutableLongStateOf(currentSettings.axisAccentArgb) }
+    var axisBackgroundArgb by remember { mutableLongStateOf(currentSettings.axisBackgroundArgb) }
+    var auraIntensity by remember { mutableStateOf(currentSettings.auraIntensity) }
+    var auraAccentArgb by remember { mutableLongStateOf(currentSettings.auraAccentArgb) }
+    var auraBackgroundArgb by remember { mutableLongStateOf(currentSettings.auraBackgroundArgb) }
     var appearancePreset by remember { mutableStateOf(currentSettings.appearancePreset) }
     var fontScale by remember { mutableFloatStateOf(currentSettings.fontScale.coerceIn(0.95f, 1.45f)) }
     var themeAccentArgb by remember { mutableLongStateOf(currentSettings.themeAccentArgb) }
@@ -236,6 +242,8 @@ fun SettingsScreen(
                             novaIntensity = novaIntensity,
                             novaAccentArgb = novaAccentArgb,
                             novaBackgroundArgb = novaBackgroundArgb,
+                            axisIntensity = axisIntensity, axisAccentArgb = axisAccentArgb, axisBackgroundArgb = axisBackgroundArgb,
+                            auraIntensity = auraIntensity, auraAccentArgb = auraAccentArgb, auraBackgroundArgb = auraBackgroundArgb,
                             appearancePreset = appearancePreset,
                             fontScale = fontScale.coerceIn(0.95f, 1.45f),
                             themeAccentArgb = themeAccentArgb,
@@ -362,6 +370,24 @@ fun SettingsScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = interfaceMode == "Standard", onClick = { interfaceMode = "Standard" }, label = { Text("Standard themes (14)") })
                     FilterChip(selected = interfaceMode == "NOVA", onClick = { interfaceMode = "NOVA"; desktopYoutubeUiEnabled = false }, label = { Text("NOVA") })
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = interfaceMode == "AXIS", onClick = { interfaceMode = "AXIS"; desktopYoutubeUiEnabled = false }, label = { Text("AXIS") })
+                    FilterChip(selected = interfaceMode == "AURA", onClick = { interfaceMode = "AURA"; desktopYoutubeUiEnabled = false }, label = { Text("AURA") })
+                }
+                if (interfaceMode == "AXIS" || interfaceMode == "AURA") {
+                    val axis = interfaceMode == "AXIS"
+                    val level = if(axis)axisIntensity else auraIntensity
+                    Text(if(axis)"Precision cockpit · fast command rail and split source index" else "Immersive discovery · editorial artwork and floating dock",color=TubeDeckTextSecondary)
+                    Text("$interfaceMode intensity",fontWeight=FontWeight.SemiBold)
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                        listOf("Lite","Balanced","Premium").forEach { option ->
+                            FilterChip(selected=level==option,onClick={if(axis)axisIntensity=option else auraIntensity=option},label={Text(option)})
+                        }
+                    }
+                    if(axis) NovaPaletteEditor(axisAccentArgb,axisBackgroundArgb,{axisAccentArgb=it},{axisBackgroundArgb=it})
+                    else NovaPaletteEditor(auraAccentArgb,auraBackgroundArgb,{auraAccentArgb=it},{auraBackgroundArgb=it})
+                    Text("Appearance settings are saved separately for each interface. Low-end hardware always uses lighter effects.",color=TubeDeckTextSecondary,fontSize=12.sp)
                 }
                 if (interfaceMode == "NOVA") {
                     NovaSettingsPreview(novaAccentArgb,novaBackgroundArgb,novaIntensity)

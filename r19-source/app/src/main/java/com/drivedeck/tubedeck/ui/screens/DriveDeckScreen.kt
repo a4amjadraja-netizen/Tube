@@ -110,6 +110,21 @@ fun DriveDeckScreen(
     modifier: Modifier = Modifier,
 ) {
     val deckTheme = LocalDeckThemeProfile.current
+    if (deckTheme.name in listOf("AXIS","AURA") && !playlistMode) {
+        IndependentWorkspace(deckTheme.name, searchQuery, onSearchQueryChange, onExecuteSearch, recentSearches,
+            onRemoveRecentSearch, onClearRecentSearches, googleAccount, onGoogleAccountClick,
+            if(historyEnabled) watchHistory else emptyList(), if(suggestionsEnabled) suggestedVideos else emptyList(),
+            if(trendingEnabled) trendingVideos else emptyList(), liveNowVideos,
+            if(liveSearchQuery.isNotBlank()) liveSearchQuery else videoSearchQuery,
+            if(liveSearchQuery.isNotBlank()) liveSearchResults else videoSearchResults,
+            if(liveSearchQuery.isNotBlank()) liveSearchStatus else videoSearchStatus,
+            if(liveSearchQuery.isNotBlank()) onClearLiveSearch else onClearVideoSearch,
+            liveSearchQuery.isBlank() && videoSearchCanLoadMore, onLoadMoreVideoSearch, onOpenWebSearch,
+            if(offlineEnabled) offlineVideos else emptyList(), onPlayOffline, onOpenDownloads,
+            onOpenVideo, onRefreshFeed, onClearHistory, onLoadMoreHomeFeed, moreFeedsLoading, moreFeedsExhausted,
+            modifier)
+        return
+    }
     if (deckTheme.name == "NOVA" && !playlistMode) {
         NovaWorkspace(searchQuery, onSearchQueryChange, onExecuteSearch, recentSearches,
             onRemoveRecentSearch, onClearRecentSearches, googleAccount, onGoogleAccountClick,

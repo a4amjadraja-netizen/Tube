@@ -9,6 +9,8 @@ data class ThemeWatchControls(val recommendations: RecommendationLayout, val que
     val searchQueue: Boolean, val thumbnailRadiusDp: Int, val gridMinDp: Int)
 object ThemeWatchPolicy {
     fun controls(name: String): ThemeWatchControls = when (name) {
+        "AXIS" -> ThemeWatchControls(RecommendationLayout.ROWS,QueueCardLayout.NUMBERED,true,3,160)
+        "AURA" -> ThemeWatchControls(RecommendationLayout.SPOTLIGHT,QueueCardLayout.ARTWORK,false,20,180)
         "NOVA" -> ThemeWatchControls(RecommendationLayout.GRID, QueueCardLayout.METADATA, true, 5, 155)
         "SmartTube TV" -> ThemeWatchControls(RecommendationLayout.ARTWORK, QueueCardLayout.ARTWORK, false, 12, 148)
         "YouTube Classic" -> ThemeWatchControls(RecommendationLayout.ROWS, QueueCardLayout.NUMBERED, true, 8, 140)
@@ -41,6 +43,8 @@ data class WatchPresentation(val heading: String, val sideFraction: Float, val c
     val portraitPlayerRatio: Float, val panelGapDp: Int, val thumbnailDp: Int)
 object WatchPresentations {
     fun forTheme(name: String): WatchPresentation = when (name) {
+        "AXIS" -> WatchPresentation("Command queue",.40f,WatchCardStyle.COMPACT,16f/9f,4,100)
+        "AURA" -> WatchPresentation("Continue the story",.29f,WatchCardStyle.ARTWORK,16f/9f,15,180)
         "NOVA" -> WatchPresentation("Explore", .38f, WatchCardStyle.ROW, 16f/9f, 12, 128)
         "SmartTube TV" -> WatchPresentation("Up next", .38f, WatchCardStyle.ARTWORK, 16f/9f, 12, 148)
         "YouTube Classic" -> WatchPresentation("Up next", .34f, WatchCardStyle.ROW, 16f/9f, 8, 120)

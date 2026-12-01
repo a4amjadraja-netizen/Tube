@@ -71,6 +71,7 @@ object DeckVisualPolicy {
         else -> 15
     }
     fun navigation(profile: DeckThemeProfile, width: Int, height: Int): DeckNavigationPlacement {
+        if (profile.name == "AURA") return if (width > height && height < 320) DeckNavigationPlacement.SIDE else DeckNavigationPlacement.BOTTOM
         if (width > height && height < 440) return DeckNavigationPlacement.SIDE
         if (width < 520 && profile.navigationPlacement == DeckNavigationPlacement.SIDE) return DeckNavigationPlacement.BOTTOM
         return profile.navigationPlacement

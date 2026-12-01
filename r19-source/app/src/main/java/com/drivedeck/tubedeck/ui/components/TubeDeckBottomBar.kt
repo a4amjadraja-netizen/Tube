@@ -47,6 +47,10 @@ fun TubeDeckBottomBar(
     modifier: Modifier = Modifier
 ) {
     val profile = LocalDeckThemeProfile.current
+    if(profile.name in listOf("AXIS","AURA")) {
+        IndependentDock(profile.name,currentScreen,activeDownloadCount,onNavigate,false,modifier)
+        return
+    }
     if(profile.name == "NOVA") {
         NovaCommandDock(currentScreen,activeDownloadCount,onNavigate, false,toolbarPlacement,onToolbarPlacementChange, modifier)
         return
@@ -289,6 +293,10 @@ fun TubeDeckSideRail(
     modifier: Modifier = Modifier
 ) {
     val profile = LocalDeckThemeProfile.current
+    if(profile.name in listOf("AXIS","AURA")) {
+        IndependentDock(profile.name,currentScreen,activeDownloadCount,onNavigate,true,modifier)
+        return
+    }
     if(profile.name == "NOVA") {
         NovaCommandDock(currentScreen,activeDownloadCount,onNavigate, true,toolbarPlacement,onToolbarPlacementChange,modifier)
         return

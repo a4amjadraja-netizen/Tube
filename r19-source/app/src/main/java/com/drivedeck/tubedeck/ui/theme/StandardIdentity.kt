@@ -6,6 +6,8 @@ data class StandardIdentity(val nav:StandardNav,val motion:StandardMotion,val ti
     val labels:List<String>,val duration:Int,val radius:Int,val scale:Float,val gap:Float,val scrim:Float)
 object StandardIdentities {
     fun of(name:String):StandardIdentity=when(name) {
+        "AXIS" -> StandardIdentity(StandardNav.COCKPIT,StandardMotion.INSTANT,"Command","Find media","Local storage",listOf("Media","Queue","Files","Setup"),0,3,1.30f,4f,.68f)
+        "AURA" -> StandardIdentity(StandardNav.SHOWCASE,StandardMotion.FLOAT,"Discover","Find a story","Private collection",listOf("Explore","Mixes","Library","Profile"),300,24,1.07f,8f,.46f)
         "YouTube Classic" -> StandardIdentity(StandardNav.MOBILE,StandardMotion.FADE,"Home","Search YouTube","Downloads",listOf("Home","Playlists","Downloads","Settings"),180,24,1f,4f,.35f)
         "YouTube Desktop" -> StandardIdentity(StandardNav.DESKTOP,StandardMotion.SLIDE,"Workspace","Search videos","Downloads",listOf("Home","Mixes","Downloads","Settings"),150,4,.86f,2f,.22f)
         "SmartTube TV" -> StandardIdentity(StandardNav.TV,StandardMotion.FOCUS,"Living room","Find on TV","Saved for TV",listOf("Browse","Channels","Saved","Setup"),280,20,1.30f,9f,.52f)

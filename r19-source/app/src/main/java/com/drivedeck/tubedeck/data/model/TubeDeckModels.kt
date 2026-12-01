@@ -165,7 +165,13 @@ data class TubeDeckSettings(
     val interfaceMode: String = "Standard",
     val novaIntensity: String = "Balanced",
     val novaAccentArgb: Long = 0xFFCBF56BL,
-    val novaBackgroundArgb: Long = 0xFF111713L
+    val novaBackgroundArgb: Long = 0xFF111713L,
+    val axisIntensity: String = "Balanced",
+    val axisAccentArgb: Long = 0xFFFFBE55L,
+    val axisBackgroundArgb: Long = 0xFF101820L,
+    val auraIntensity: String = "Balanced",
+    val auraAccentArgb: Long = 0xFFE4B7D7L,
+    val auraBackgroundArgb: Long = 0xFF17121CL
 )
 
 

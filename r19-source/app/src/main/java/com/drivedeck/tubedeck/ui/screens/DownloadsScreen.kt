@@ -84,7 +84,7 @@ fun DownloadsScreen(
     var confirmDeleteAll by rememberSaveable { mutableStateOf(false) }
     var selectedFileIds by remember { mutableStateOf(setOf<String>()) }
     var confirmDeleteFiles by remember { mutableStateOf(setOf<String>()) }
-    var vaultListView by rememberSaveable { mutableStateOf(false) }
+    var vaultListView by rememberSaveable(profile.name) { mutableStateOf(profile.name == "AXIS") }
     val landscapeVault = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     var librarySearch by rememberSaveable { mutableStateOf("") }
     var librarySort by rememberSaveable { mutableStateOf("Newest") }

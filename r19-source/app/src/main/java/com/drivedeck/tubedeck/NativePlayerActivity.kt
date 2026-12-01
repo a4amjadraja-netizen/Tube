@@ -238,6 +238,8 @@ class NativePlayerActivity : ComponentActivity() {
                 appearancePreset = settings.appearancePreset,
                 interfaceMode = settings.interfaceMode, novaIntensity = settings.novaIntensity,
                 novaAccentArgb = settings.novaAccentArgb, novaBackgroundArgb = settings.novaBackgroundArgb,
+                axisIntensity = settings.axisIntensity, axisAccentArgb = settings.axisAccentArgb, axisBackgroundArgb = settings.axisBackgroundArgb,
+                auraIntensity = settings.auraIntensity, auraAccentArgb = settings.auraAccentArgb, auraBackgroundArgb = settings.auraBackgroundArgb,
                 appearanceMode = settings.themeAppearanceMode, themeDensity = settings.themeDensity,
                 themeRadiusDp = settings.themeRadiusDp, performance = settings.themePerformance,
                 motion = settings.themeMotionEnabled, ambient = settings.themeAmbientEnabled,

@@ -54,22 +54,27 @@ fun TubeDeckTheme(
     sceneMotion: DeckSceneMotion? = null,
     interfaceMode: String = "Standard", novaIntensity: String = "Balanced",
     novaAccentArgb: Long = 0xFFCBF56BL, novaBackgroundArgb: Long = 0xFF111713L,
+    axisIntensity: String = "Balanced", axisAccentArgb: Long = 0xFFFFBE55L, axisBackgroundArgb: Long = 0xFF101820L,
+    auraIntensity: String = "Balanced", auraAccentArgb: Long = 0xFFE4B7D7L, auraBackgroundArgb: Long = 0xFF17121CL,
     content: @Composable () -> Unit
 ) {
     val nova = interfaceMode == "NOVA"
+    val independent = interfaceMode == "AXIS" || interfaceMode == "AURA"
+    val customInterface = nova || independent
+    val independentIntensity = if(interfaceMode=="AXIS") axisIntensity else auraIntensity
     val novaLayout = NovaPolicy.layout(novaIntensity)
-    val profile = if (nova) DeckThemeCatalog.nova.copy(accentArgb=novaAccentArgb,backgroundArgb=novaBackgroundArgb,cornerRadiusDp=novaLayout.radius,contentGapDp=novaLayout.gap,navigationHeightDp=novaLayout.dockHeight,navigationRailWidthDp=novaLayout.railWidth) else DeckVisualPolicy.profile(DeckThemeCatalog.get(appearancePreset), themeDensity, themeRadiusDp)
+    val profile = if (nova) DeckThemeCatalog.nova.copy(accentArgb=novaAccentArgb,backgroundArgb=novaBackgroundArgb,cornerRadiusDp=novaLayout.radius,contentGapDp=novaLayout.gap,navigationHeightDp=novaLayout.dockHeight,navigationRailWidthDp=novaLayout.railWidth) else if(independent) IndependentInterfaces.profile(interfaceMode,independentIntensity,if(interfaceMode=="AXIS")axisAccentArgb else auraAccentArgb,if(interfaceMode=="AXIS")axisBackgroundArgb else auraBackgroundArgb) else DeckVisualPolicy.profile(DeckThemeCatalog.get(appearancePreset), themeDensity, themeRadiusDp)
     val context = LocalContext.current
     val systemDark = isSystemInDarkTheme()
     val lowRam = remember(context) { DevicePerformancePolicy.detect(context) }
     val constrained = lowRam || car || lowResource
-    val effectivePerformance = if (nova) NovaPolicy.performance(novaIntensity, constrained) else performance
-    val visuals = DeckVisualPolicy.visuals(effectivePerformance, lowRam, car || profile.surfaceStyle == DeckSurfaceStyle.AUTOMOTIVE, constrained, motion, ambient).copy(thumbnailRatio = if(nova) "Theme" else thumbnailRatio, sidebar = sidebar, haptics = haptics && !constrained)
-    val forcedDark = if (nova) null else when (appearanceMode) { "System" -> systemDark; "Dark" -> true; "Light" -> false; else -> null }
+    val effectivePerformance = if (nova) NovaPolicy.performance(novaIntensity, constrained) else if(independent) IndependentInterfaces.effects(interfaceMode,independentIntensity,constrained) else performance
+    val visuals = DeckVisualPolicy.visuals(effectivePerformance, lowRam, car || profile.surfaceStyle == DeckSurfaceStyle.AUTOMOTIVE, constrained, motion, ambient).copy(thumbnailRatio = if(customInterface) "Theme" else thumbnailRatio, sidebar = sidebar, haptics = haptics && !constrained)
+    val forcedDark = if (customInterface) null else when (appearanceMode) { "System" -> systemDark; "Dark" -> true; "Light" -> false; else -> null }
     val selectedBg = when (forcedDark) {
         true -> if (profile.surfaceStyle == DeckSurfaceStyle.OLED) 0xFF000000L else if (Color(profile.backgroundArgb.toInt()).luminance() < .5f) profile.backgroundArgb else if (profile.name.startsWith("YouTube")) 0xFF0F0F0FL else 0xFF151321L
         false -> if (Color(profile.backgroundArgb.toInt()).luminance() >= .5f) profile.backgroundArgb else if (profile.name.startsWith("YouTube")) 0xFFFFFFFFL else 0xFFF7F6FBL
-        null -> if(nova) profile.backgroundArgb else backgroundArgb
+        null -> if(customInterface) profile.backgroundArgb else backgroundArgb
     }
     // Living-room displays need readable text at a distance; leave phones/cars alone.
     val tvInputMode = isTvLikeNavigationDevice(LocalContext.current)
@@ -80,11 +85,11 @@ fun TubeDeckTheme(
     val dynamicAccent = if (profile.surfaceStyle == DeckSurfaceStyle.EXPRESSIVE &&
         android.os.Build.VERSION.SDK_INT >= 31 && appearanceMode == "System" && accentArgb == profile.accentArgb) {
         (if (systemDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)).primary.toArgb().toLong() and 0xFFFFFFFFL
-    } else if(nova) profile.accentArgb else accentArgb
+    } else if(customInterface) profile.accentArgb else accentArgb
     TubeDeckRuntimeStyle.apply(
         backgroundArgb = selectedBg,
         accentArgb = dynamicAccent,
-        textArgb = if (nova) profile.textArgb else if (forcedDark == null) textArgb else if (forcedDark) 0xFFF4F4F4L else 0xFF171717L,
+        textArgb = if (customInterface) profile.textArgb else if (forcedDark == null) textArgb else if (forcedDark) 0xFFF4F4F4L else 0xFF171717L,
         surfaceStyle = profile.surfaceStyle
     )
 
@@ -180,6 +185,7 @@ fun TubeDeckTheme(
     )
     CompositionLocalProvider(
         LocalDeckThemeProfile provides profile,
+        LocalIndependentIntensity provides independentIntensity,
         LocalDeckVisuals provides visuals,
         LocalNovaDesign provides NovaDesign(novaPalette(novaAccentArgb,novaBackgroundArgb),novaLayout,effectivePerformance),
         LocalDeckSceneMotion provides sceneMotion,

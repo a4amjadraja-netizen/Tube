@@ -218,6 +218,8 @@ class MainActivity : ComponentActivity() {
                 appearancePreset = activeAppearance.appearancePreset,
                 interfaceMode = activeAppearance.interfaceMode, novaIntensity = activeAppearance.novaIntensity,
                 novaAccentArgb = activeAppearance.novaAccentArgb, novaBackgroundArgb = activeAppearance.novaBackgroundArgb,
+                axisIntensity = activeAppearance.axisIntensity, axisAccentArgb = activeAppearance.axisAccentArgb, axisBackgroundArgb = activeAppearance.axisBackgroundArgb,
+                auraIntensity = activeAppearance.auraIntensity, auraAccentArgb = activeAppearance.auraAccentArgb, auraBackgroundArgb = activeAppearance.auraBackgroundArgb,
                 appearanceMode = activeAppearance.themeAppearanceMode, themeDensity = activeAppearance.themeDensity,
                 themeRadiusDp = activeAppearance.themeRadiusDp, performance = activeAppearance.themePerformance,
                 motion = activeAppearance.themeMotionEnabled, ambient = activeAppearance.themeAmbientEnabled,
