@@ -41,6 +41,11 @@ class BlackoutInstrumentation : Instrumentation() {
 
     override fun onStart() {
         try {
+            if (phase == "visual") {
+                verifyThemeMatrix()
+                finish(Activity.RESULT_OK, Bundle().apply { putString("stream", "\nVISUAL_SMOKE_PASSED\n") })
+                return
+            }
             val fixture = File(targetContext.filesDir, "blackout-fixture.mp4")
             context.assets.open("blackout-fixture.mp4").use { input -> fixture.outputStream().use { output -> input.copyTo(output) } }
             if (phase == "restart") verifyProcessRestart(fixture) else verifyTransitions(fixture)
@@ -55,6 +60,55 @@ class BlackoutInstrumentation : Instrumentation() {
                 putString("shortMsg", error.stackTraceToString() + "\\nWindow diagnostics:\\n" + details)
             })
         }
+    }
+
+    /** Emulator-only smoke evidence: actual app windows, not fabricated concept images.
+     * This checks rendering and navigation; it is not a reference-image parity test. */
+    private fun verifyThemeMatrix() {
+        val names = listOf("YouTube Classic", "YouTube Desktop", "SmartTube TV", "Cinema", "Glass Midnight",
+            "AMOLED Infinity", "Material Expressive", "DriveDeck Automotive Pro")
+        val original = repository.settings.value
+        val output = File(checkNotNull(targetContext.getExternalFilesDir(null)), "r19-visual").apply { mkdirs() }
+        val monitor = addMonitor(MainActivity::class.java.name, null, false)
+        val activity = try {
+            targetContext.startActivity(Intent(targetContext,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            checkNotNull(waitForMonitorWithTimeout(monitor,25_000L)) { "MainActivity launch timed out" }
+        } finally { removeMonitor(monitor) }
+        fun capture(name: String) {
+            await("application window $name", 20_000L) {
+                uiAutomation.rootInActiveWindow?.packageName?.toString() == targetContext.packageName
+            }
+            SystemClock.sleep(850L)
+            val bitmap = checkNotNull(uiAutomation.takeScreenshot()) { "No screenshot: $name" }
+            try {
+                check(bitmap.width > 200 && bitmap.height > 200)
+                File(output,"$name.png").outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG,100,it)) }
+            } finally { bitmap.recycle() }
+        }
+        try {
+            for (name in names) {
+                val profile = com.drivedeck.tubedeck.ui.theme.DeckThemeCatalog.get(name)
+                onMain {
+                    repository.updateSettings(repository.settings.value.copy(
+                        appearancePreset = profile.name, themeAccentArgb = profile.accentArgb,
+                        themeBackgroundArgb = profile.backgroundArgb, themeTextArgb = profile.textArgb,
+                        themeAppearanceMode = "Preset", desktopYoutubeUiEnabled = false,
+                        themeMotionEnabled = true, xyAutoCompatibilityMode = false, lowResourceMode = false))
+                }
+                await("saved theme $name") { repository.settings.value.appearancePreset == profile.name }
+                for ((orientation,label) in listOf(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT to "portrait",
+                    ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE to "landscape")) {
+                    onMain { activity.requestedOrientation = orientation }
+                    await("orientation $label", 15_000L) {
+                        onMain { val cfg = activity.resources.configuration.orientation
+                            cfg == if (label == "portrait") android.content.res.Configuration.ORIENTATION_PORTRAIT
+                            else android.content.res.Configuration.ORIENTATION_LANDSCAPE }
+                    }
+                    capture(name.replace(' ','-')+"-"+label)
+                    checkpoint("captured $name $label")
+                }
+            }
+        } finally { onMain { repository.updateSettings(original); activity.finish() } }
     }
 
     private fun checkpoint(stage: String) {

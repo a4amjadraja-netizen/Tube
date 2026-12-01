@@ -105,7 +105,7 @@ android {
             // A new signature cannot update the existing application in place.
             // Keep the old app and all its data intact by installing side-by-side.
             applicationIdSuffix = ".preview218"
-            manifestPlaceholders["myTubeAppLabel"] = "MyTube 2.1.8 R18 Preview"
+            manifestPlaceholders["myTubeAppLabel"] = "MyTube 2.1.9 R19 Preview"
             isDebuggable = false
         }
     }

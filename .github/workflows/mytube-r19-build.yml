@@ -60,7 +60,7 @@ jobs:
           # Retry only transient repository/network failures; real source/test errors fail immediately.
           for attempt in 1 2 3; do
             set +e
-            ./gradlew :app:testArm64DebugUnitTest :app:testUniversalDebugUnitTest :app:assembleArm64Debug :app:assembleUniversalDebug --no-daemon --stacktrace --console=plain 2>&1 | tee "$RUNNER_TEMP/r19-gradle.log"
+            ./gradlew :app:testArm64DebugUnitTest :app:testUniversalDebugUnitTest :app:assembleArm64Debug :app:assembleUniversalDebug :app:assembleUniversalDebugAndroidTest --no-daemon --stacktrace --console=plain 2>&1 | tee "$RUNNER_TEMP/r19-gradle.log"
             status=${PIPESTATUS[0]}
             set -e
             if [ "$status" -eq 0 ]; then break; fi
@@ -77,7 +77,7 @@ jobs:
             "$tools/zipalign" -c -v 4 "$apk"
             "$tools/aapt" dump badging "$apk" | grep -E '^(package:|sdkVersion:|targetSdkVersion:|native-code:)'
             cp "$apk" "dist/$(basename "$apk")"
-          done < <(find "$PROJECT_ROOT/app/build/outputs/apk" -type f -name '*.apk' -print0)
+          done < <(find "$PROJECT_ROOT/app/build/outputs/apk" -type f -name '*.apk' ! -path '*/androidTest/*' -print0)
           test -s dist/app-arm64-debug.apk
           test -s dist/app-universal-debug.apk
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
@@ -86,3 +86,49 @@ jobs:
           name: MyTube-R19-candidate-APKs
           path: dist/
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyTube-R19-instrumentation
+          path: r19-source/app/build/outputs/apk/androidTest/universal/debug/*.apk
+          if-no-files-found: error
+  emulator-visual:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: MyTube-R19-candidate-APKs
+          path: apks
+      - uses: actions/download-artifact@v4
+        with:
+          name: MyTube-R19-instrumentation
+          path: tests
+      - name: Enable KVM access
+        run: |
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: false
+          script: |
+            set -e
+            adb install apks/app-universal-debug.apk
+            adb install "$(find tests -type f -name '*.apk' | head -1)"
+            runner="$(adb shell pm list instrumentation | tr -d '\r' | grep 'BlackoutInstrumentation' | head -1 | cut -d' ' -f1 | cut -d: -f2)"
+            test -n "$runner"
+            mkdir -p evidence
+            adb shell am instrument -w -e phase visual "$runner" > evidence/visual-test.txt
+            cat evidence/visual-test.txt
+            adb pull /sdcard/Android/data/com.aistudio.tubedeck.kxmvd.preview218/files/r19-visual evidence/ || true
+            grep -q VISUAL_SMOKE_PASSED evidence/visual-test.txt
+            test "$(find evidence -name '*.png' | wc -l)" -eq 16
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MyTube-R19-emulator-visual-evidence
+          path: evidence/
+          if-no-files-found: warn
