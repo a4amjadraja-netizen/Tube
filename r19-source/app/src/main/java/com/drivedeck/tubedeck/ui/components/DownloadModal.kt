@@ -68,7 +68,10 @@ fun DownloadModal(
     val isPlaylist = playlistRequested || (hasPlaylist && !hasVideo)
     
     var selectedMode by remember { mutableStateOf(if (isPlaylist) settings.playlistMode else settings.customMode) }
-    var selectedQuality by remember { mutableStateOf(if (isPlaylist) settings.playlistQuality else settings.customQuality) }
+    val globalQuality = com.drivedeck.tubedeck.data.model.GlobalVideoQuality
+    val qualityRepository = com.drivedeck.tubedeck.data.repository.TubeDeckRepository.get(androidx.compose.ui.platform.LocalContext.current)
+    val qualitySettings by qualityRepository.settings.collectAsState()
+    val selectedQuality = globalQuality.label(qualitySettings.preferredPlaybackQualityHeight)
     var playlistItems by remember { mutableStateOf(emptyList<PlaylistItem>()) }
     var playlistCandidates by remember(urlText) { mutableStateOf(emptyList<PlaylistCandidate>()) }
     var activePlaylistUrl by remember(urlText) { mutableStateOf("") }
@@ -143,13 +146,6 @@ fun DownloadModal(
             val choices = onFetchDownloadChoices(urlText)
             videoQualities = choices.videoQualities
             audioAvailable = choices.audioAvailable
-            if (
-                selectedMode == DownloadMode.VIDEO &&
-                videoQualities.isNotEmpty() &&
-                selectedQuality !in videoQualities
-            ) {
-                selectedQuality = "Best"
-            }
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (error: Exception) {
@@ -209,12 +205,7 @@ fun DownloadModal(
                             modifier = Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(10.dp))
                                 .clickable { 
                                     selectedMode = mode
-                                    if (mode == DownloadMode.AUDIO) {
-                                        selectedQuality = "Best"
-                                    } else {
-                                        selectedQuality = if (isPlaylist) settings.playlistQuality
-                                            else settings.customQuality.takeIf { it in videoQualities } ?: "Best"
-                                    }
+
                                 }
                                 .border(1.2.dp, if (isModeSelected) TubeDeckAccentCyan else TubeDeckBorder, RoundedCornerShape(10.dp)),
                             color = if (isModeSelected) TubeDeckAccentCyan.copy(alpha = 0.15f) else Color.Transparent
@@ -225,10 +216,11 @@ fun DownloadModal(
                 }
 
                 // Keep available resolutions in a compact menu, not an always-visible grid.
-                val qualities = if (selectedMode == DownloadMode.AUDIO) listOf("Best")
-                else if (isPlaylist) listOf("Best", "4320p", "2160p", "1440p", "1080p", "720p", "480p", "360p", "240p", "144p")
-                else listOf("Best") + videoQualities
-                CompactQualityDropdown(selected = selectedQuality, options = qualities, onSelect = { selectedQuality = it })
+                if (selectedMode == DownloadMode.VIDEO) {
+                    CompactQualityDropdown(selected = selectedQuality, options = globalQuality.options,
+                        onSelect = qualityRepository::setGlobalVideoQuality, label = "App-wide video quality", display = globalQuality::display)
+                    Text("Changes playback and all future video downloads.", color = TubeDeckTextSecondary, fontSize = 12.sp)
+                } else Text("Audio-only · best available audio", color = TubeDeckTextSecondary, fontSize = 12.sp)
 
                 if (isPlaylist) {
                     Spacer(modifier = Modifier.height(20.dp))

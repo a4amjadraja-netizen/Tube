@@ -50,6 +50,7 @@ import com.drivedeck.tubedeck.ui.components.CompactQualityDropdown
 import com.drivedeck.tubedeck.ui.components.tvInputHighlight
 import com.drivedeck.tubedeck.ui.components.RemoteInputTrainingDialog
 import com.drivedeck.tubedeck.data.repository.TubeDeckRepository
+import com.drivedeck.tubedeck.data.model.GlobalVideoQuality
 import com.drivedeck.tubedeck.ui.theme.*
 import androidx.documentfile.provider.DocumentFile
 import kotlinx.coroutines.launch
@@ -102,20 +103,13 @@ fun SettingsScreen(
     
     var autoSaveCompletedVideos by remember { mutableStateOf(currentSettings.autoSaveCompletedVideos) }
     var excludeNewsFromAutoSave by remember { mutableStateOf(currentSettings.excludeNewsFromAutoSave) }
-    var autoSaveQuality by remember { mutableStateOf(currentSettings.autoSaveQuality) }
-    var autoSaveNetworkQuality by remember { mutableStateOf(currentSettings.autoSaveNetworkQuality) }
-    var autoSaveUnmeteredQuality by remember { mutableStateOf(currentSettings.autoSaveUnmeteredQuality) }
-    var autoSaveMeteredQuality by remember { mutableStateOf(currentSettings.autoSaveMeteredQuality) }
     var playbackBackMode by remember { mutableStateOf(currentSettings.playbackBackMode) }
 
     var instantMode by remember { mutableStateOf(currentSettings.instantMode) }
-    var instantQuality by remember { mutableStateOf(currentSettings.instantQuality) }
     
     var customMode by remember { mutableStateOf(currentSettings.customMode) }
-    var customQuality by remember { mutableStateOf(currentSettings.customQuality) }
     
     var playlistMode by remember { mutableStateOf(currentSettings.playlistMode) }
-    var playlistQuality by remember { mutableStateOf(currentSettings.playlistQuality) }
     
     var homeSuggestionsEnabled by remember { mutableStateOf(currentSettings.homeSuggestionsEnabled) }
     var homeHistoryEnabled by remember { mutableStateOf(currentSettings.homeHistoryEnabled) }
@@ -195,17 +189,10 @@ fun SettingsScreen(
                             downloadTreeUri = downloadTreeUri,
                             autoSaveCompletedVideos = autoSaveCompletedVideos,
                             excludeNewsFromAutoSave = excludeNewsFromAutoSave,
-                            autoSaveQuality = autoSaveQuality,
-                            autoSaveNetworkQuality = autoSaveNetworkQuality,
-                            autoSaveUnmeteredQuality = autoSaveUnmeteredQuality,
-                            autoSaveMeteredQuality = autoSaveMeteredQuality,
                             playbackBackMode = playbackBackMode,
                             instantMode = instantMode,
-                            instantQuality = instantQuality,
                             customMode = customMode,
-                            customQuality = customQuality,
                             playlistMode = playlistMode,
-                            playlistQuality = playlistQuality,
                             playerMode = playerMode,
                             xyAutoCompatibilityMode = xyAutoCompatibilityMode,
                             forceTvNavigation = forceTvNavigation,
@@ -273,7 +260,8 @@ fun SettingsScreen(
         }
     }
 
-    val qualities = listOf("Best", "4320p", "2160p", "1440p", "1080p", "720p", "480p", "360p", "240p", "144p")
+    val qualities = GlobalVideoQuality.options
+    LaunchedEffect(currentSettings.preferredPlaybackQualityHeight) { preferredPlaybackQualityHeight = currentSettings.preferredPlaybackQualityHeight }
 
     if (showClearWatchHistoryConfirm) {
         AlertDialog(
@@ -831,44 +819,26 @@ fun SettingsScreen(
                     excludeNewsFromAutoSave = it
                 }
                 Text(
-                    "Auto-download quality is independent of playback and manual downloads. Existing downloads are unaffected.",
+                    "Automatic saving uses the app-wide video quality. Existing downloads and audio-only files are unaffected.",
                     color = TubeDeckTextSecondary,
                     fontSize = 11.sp
                 )
             }
 
-            SettingsCard(title = "Auto Download Quality") {
-                Text("Preferred maximum resolution", color = TubeDeckTextPrimary, fontWeight = FontWeight.SemiBold)
-                CompactQualityDropdown(selected = autoSaveQuality, onSelect = { autoSaveQuality = it }, options = qualities)
-                ToggleRow("Separate quality for metered and unmetered networks", autoSaveNetworkQuality) { autoSaveNetworkQuality = it }
-                if (autoSaveNetworkQuality) {
-                    Text("Unmetered (usually Wi-Fi)", color = TubeDeckTextPrimary)
-                    CompactQualityDropdown(selected = autoSaveUnmeteredQuality, onSelect = { autoSaveUnmeteredQuality = it }, options = qualities)
-                    Text("Metered (usually mobile data)", color = TubeDeckTextPrimary)
-                    CompactQualityDropdown(selected = autoSaveMeteredQuality, onSelect = { autoSaveMeteredQuality = it }, options = qualities)
-                }
-                Text("Uses the chosen limit when queued. If unavailable, uses a lower resolution; never exceeds the limit. If none exists, the download fails safely.", color = TubeDeckTextSecondary, fontSize = 12.sp)
+            SettingsCard(title = "Video Quality · App-wide") {
+                CompactQualityDropdown(selected = GlobalVideoQuality.label(preferredPlaybackQualityHeight),
+                    onSelect = { preferredPlaybackQualityHeight = GlobalVideoQuality.height(it) }, options = qualities,
+                    label = "All video quality", display = GlobalVideoQuality::display)
+                Text("Applies to playback, instant, custom, playlist and automatic video downloads. Auto adapts playback to bandwidth and downloads to 1080p on unmetered networks or 360p on metered networks. Fixed quality is a requested maximum; availability and hardware safety still apply.", color = TubeDeckTextSecondary, fontSize = 12.sp)
+                Text("Audio-only and existing offline files are unchanged. Web video providers may ignore quality requests.", color = TubeDeckTextSecondary, fontSize = 12.sp)
             }
-
-            // Instant Download Settings
-            SettingsCard(title = "Instant Download Defaults") {
+            SettingsCard(title = "Download modes") {
+                Text("Instant download", fontWeight = FontWeight.SemiBold)
                 ModeSelector(selectedMode = instantMode, onSelect = { instantMode = it })
-                Spacer(modifier = Modifier.height(8.dp))
-                CompactQualityDropdown(selected = instantQuality, onSelect = { instantQuality = it }, options = qualities)
-            }
-
-            // Custom Download Settings
-            SettingsCard(title = "Custom Download Defaults") {
+                Text("Custom download", fontWeight = FontWeight.SemiBold)
                 ModeSelector(selectedMode = customMode, onSelect = { customMode = it })
-                Spacer(modifier = Modifier.height(8.dp))
-                CompactQualityDropdown(selected = customQuality, onSelect = { customQuality = it }, options = qualities)
-            }
-
-            // Playlist Download Settings
-            SettingsCard(title = "Playlist / Mix Download Defaults") {
+                Text("Playlist / Mix", fontWeight = FontWeight.SemiBold)
                 ModeSelector(selectedMode = playlistMode, onSelect = { playlistMode = it })
-                Spacer(modifier = Modifier.height(8.dp))
-                CompactQualityDropdown(selected = playlistQuality, onSelect = { playlistQuality = it }, options = qualities)
             }
 
             SettingsCard(title = "Playback") {
@@ -962,13 +932,6 @@ fun SettingsScreen(
                 Text("Car sound: use the XY AUTO EQ button in the video player.",
                     color = TubeDeckTextSecondary, fontSize = 12.sp)
                 HorizontalDivider()
-
-                Text("Remembered quality", color = TubeDeckTextPrimary, fontWeight = FontWeight.SemiBold)
-                CompactQualityDropdown(
-                    selected = if (preferredPlaybackQualityHeight == 0) "Auto" else "${preferredPlaybackQualityHeight}p",
-                    options = listOf("Auto", "360p", "480p", "720p", "1080p", "1440p", "2160p"),
-                    onSelect = { preferredPlaybackQualityHeight = it.removeSuffix("p").toIntOrNull() ?: 0 }
-                )
 
                 Text("Remembered playback speed", color = TubeDeckTextPrimary, fontWeight = FontWeight.SemiBold)
                 Row(
@@ -1266,7 +1229,7 @@ private fun ToggleRow(label: String, checked: Boolean, onCheckedChange: (Boolean
 private fun SettingsCard(title: String, content: @Composable ColumnScope.() -> Unit) {
     val profile = LocalDeckThemeProfile.current
     val shape = RoundedCornerShape(profile.cornerRadiusDp.dp)
-    var expanded by rememberSaveable(title) { mutableStateOf(title == "Theme Studio · Appearance" || title == "Home layout") }
+    var expanded by rememberSaveable(title) { mutableStateOf(title == "Theme Studio · Appearance" || title == "Home layout" || title == "Video Quality · App-wide") }
     val motion = LocalDeckVisuals.current.motion
     val surface = when (profile.homeLayout) {
         DeckHomeLayout.TV_SHELVES -> TubeDeckSurface

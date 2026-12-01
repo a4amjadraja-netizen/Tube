@@ -146,6 +146,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.drivedeck.tubedeck.auth.GoogleAccountProfile
 import com.drivedeck.tubedeck.data.model.OfflineMedia
+import com.drivedeck.tubedeck.data.model.GlobalVideoQuality
 import com.drivedeck.tubedeck.data.model.PlayerMode
 import com.drivedeck.tubedeck.data.model.PlaybackContinuationMode
 import com.drivedeck.tubedeck.data.model.PlaylistItem
@@ -700,6 +701,7 @@ fun NativeExoPlayer(
 
     var resolved by remember(media.id) { mutableStateOf<YoutubeStreamResolver.ResolvedMedia?>(null) }
     var resolveError by remember(media.id) { mutableStateOf<String?>(null) }
+    var appliedQualityPreference by remember(media.id) { mutableIntStateOf(preferredPlaybackQualityHeight) }
     var selectedHeight by remember(media.id) { mutableIntStateOf(preferredPlaybackQualityHeight.coerceAtLeast(0)) }
     var autoQuality by remember(media.id) { mutableStateOf(preferredPlaybackQualityHeight <= 0) }
     var isPlaying by remember { mutableStateOf(false) }
@@ -1356,21 +1358,24 @@ fun NativeExoPlayer(
         qualityLabel = if (autoSelected) "Auto" else "${option.height}p"
     }
 
-    fun switchQuality(height: Int?) {
+    fun applyGlobalQuality(height: Int, persist: Boolean) {
+        val request = GlobalVideoQuality.normalize(height)
+        appliedQualityPreference = request
+        if (persist) onPlaybackPreferenceChanged(playbackSpeed, request, seekIntervalSeconds)
         val sourceMedia = resolved ?: return
         if (sourceMedia.isLive && !sourceMedia.liveManifestUrl.isNullOrBlank()) {
             controlsVisible = true
             return
         }
-        if (height == null) {
-            val target = chooseAutoHeight(context, sourceMedia.options.map { it.height }, bandwidthMeter.bitrateEstimate)
-            loadResolvedStream(sourceMedia, target, autoSelected = true, preservePosition = true)
-            onPlaybackPreferenceChanged(playbackSpeed, 0, seekIntervalSeconds)
-        } else {
-            loadResolvedStream(sourceMedia, height, autoSelected = false, preservePosition = true)
-            onPlaybackPreferenceChanged(playbackSpeed, height, seekIntervalSeconds)
-        }
+        val wasPlaying = exoPlayer.playWhenReady
+        val target = if (request == 0) chooseAutoHeight(context, sourceMedia.options.map { it.height }, bandwidthMeter.bitrateEstimate) else request
+        loadResolvedStream(sourceMedia, target, autoSelected = request == 0, preservePosition = true)
+        exoPlayer.playWhenReady = wasPlaying
         controlsVisible = true
+    }
+    fun switchQuality(height: Int?) = applyGlobalQuality(height ?: 0, true)
+    LaunchedEffect(preferredPlaybackQualityHeight) {
+        if (preferredPlaybackQualityHeight != appliedQualityPreference) applyGlobalQuality(preferredPlaybackQualityHeight, false)
     }
 
     fun selectCaptionLanguage(tag: String) {
@@ -2986,7 +2991,7 @@ fun NativeExoPlayer(
                                         contentPadding = PaddingValues(horizontal = (7f * controllerScale).dp, vertical = 0.dp)
                                     ) {
                                         Text(
-                                            if (autoQuality) "Auto" else qualityLabel,
+                                            GlobalVideoQuality.label(appliedQualityPreference),
                                             color = Color.White,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = controllerFontSize
@@ -3002,43 +3007,11 @@ fun NativeExoPlayer(
                                         expanded = showQualityMenu,
                                         onDismissRequest = { showQualityMenu = false }
                                     ) {
-                                        DropdownMenuItem(
-                                            text = {
-                                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                                    if (autoQuality) {
-                                                        Icon(Icons.Default.Check, null, modifier = Modifier.size(controllerIconSize))
-                                                        Spacer(Modifier.width(6.dp))
-                                                    }
-                                                    Text("Auto")
-                                                }
-                                            },
-                                            onClick = {
-                                                showQualityMenu = false
-                                                switchQuality(null)
-                                            }
-                                        )
-                                        resolved?.options
-                                            ?.map { it.height }
-                                            ?.distinct()
-                                            ?.sortedDescending()
-                                            .orEmpty()
-                                            .forEach { height ->
-                                                DropdownMenuItem(
-                                                    text = {
-                                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                                            if (!autoQuality && selectedHeight == height) {
-                                                                Icon(Icons.Default.Check, null, modifier = Modifier.size(controllerIconSize))
-                                                                Spacer(Modifier.width(6.dp))
-                                                            }
-                                                            Text(height.toString() + "p")
-                                                        }
-                                                    },
-                                                    onClick = {
-                                                        showQualityMenu = false
-                                                        switchQuality(height)
-                                                    }
-                                                )
-                                            }
+                                        GlobalVideoQuality.options.forEach { choice ->
+                                            DropdownMenuItem(text = { Text(GlobalVideoQuality.display(choice)) },
+                                                trailingIcon = { if (GlobalVideoQuality.height(choice) == appliedQualityPreference) Icon(Icons.Default.Check, "Selected") },
+                                                onClick = { showQualityMenu = false; switchQuality(GlobalVideoQuality.height(choice)) })
+                                        }
                                     }
                                 }
 
@@ -3628,8 +3601,8 @@ fun NativeExoPlayer(
             fullscreen = isFullscreen,
             forcePortrait = forcePortrait,
             qualityOptions = resolved?.options?.map { it.height }?.distinct()?.sortedDescending().orEmpty(),
-            currentQuality = qualityLabel,
-            autoQuality = autoQuality,
+            currentQuality = GlobalVideoQuality.label(appliedQualityPreference),
+            autoQuality = appliedQualityPreference == 0,
             resizeMode = resizeMode,
             playbackSpeed = playbackSpeed,
             liveDubEnabled = liveDubEnabled,
@@ -3653,7 +3626,7 @@ fun NativeExoPlayer(
                 exoPlayer.setPlaybackSpeed(speed)
                 onPlaybackPreferenceChanged(
                     speed,
-                    if (autoQuality) 0 else selectedHeight,
+                    appliedQualityPreference,
                     seekIntervalSeconds
                 )
             },
@@ -5891,8 +5864,9 @@ private fun PlayerSettingsDialog(
                 HorizontalDivider()
                 CompactQualityDropdown(
                     selected = if (autoQuality) "Auto" else currentQuality,
-                    options = listOf("Auto") + qualityOptions.map { "${it}p" },
-                    onSelect = { onQuality(it.removeSuffix("p").toIntOrNull()) }
+                    options = GlobalVideoQuality.options,
+                    label = "App-wide video quality", display = GlobalVideoQuality::display,
+                    onSelect = { onQuality(GlobalVideoQuality.height(it)) }
                 )
 
                 Text("Video size / aspect", fontWeight = FontWeight.Bold)

@@ -169,7 +169,11 @@ class TubeDeckRepository private constructor(private val context: Context) {
 
     fun updateSettings(value: TubeDeckSettings) {
         val previous = _settings.value
-        val next = value
+        val unifiedHeight = GlobalVideoQuality.normalize(value.preferredPlaybackQualityHeight)
+        val unifiedDownload = GlobalVideoQuality.download(unifiedHeight, null)
+        val next = value.copy(preferredPlaybackQualityHeight = unifiedHeight,
+            instantQuality = unifiedDownload, customQuality = unifiedDownload, playlistQuality = unifiedDownload,
+            autoSaveQuality = unifiedDownload, autoSaveNetworkQuality = false)
         _settings.value = next
         prefs.edit().apply {
             putString("downloadDir", next.downloadDir); putString("downloadTreeUri", next.downloadTreeUri)
@@ -255,6 +259,16 @@ class TubeDeckRepository private constructor(private val context: Context) {
         processQueue()
     }
 
+    fun setGlobalVideoQuality(label: String) = updateSettings(_settings.value.copy(preferredPlaybackQualityHeight = GlobalVideoQuality.height(label)))
+
+    private fun currentVideoDownloadQuality(): String {
+        val unmetered = runCatching {
+            val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            if (manager.activeNetwork == null) null else !manager.isActiveNetworkMetered
+        }.getOrNull()
+        return GlobalVideoQuality.download(_settings.value.preferredPlaybackQualityHeight, unmetered)
+    }
+
     private fun loadSettings() = TubeDeckSettings(
         downloadDir = prefs.getString("downloadDir", "MyTube")?.takeIf { it.matches(Regex("[a-zA-Z0-9 _-]{1,40}")) } ?: "MyTube",
         downloadTreeUri = prefs.getString("downloadTreeUri", null),
@@ -276,7 +290,7 @@ class TubeDeckRepository private constructor(private val context: Context) {
             PlayerMode.NATIVE else enumValue(prefs.getString("playerMode", null), PlayerMode.NATIVE),
         xyAutoCompatibilityMode = prefs.getBoolean("xyAutoCompatibilityMode", com.drivedeck.tubedeck.player.CarHeadUnitPolicy.isCarHeadUnit(context)),
         forceTvNavigation = prefs.getBoolean("forceTvNavigation", false),
-        preferredPlaybackQualityHeight = prefs.getInt("preferredPlaybackQualityHeight", 0).coerceAtLeast(0),
+        preferredPlaybackQualityHeight = GlobalVideoQuality.normalize(prefs.getInt("preferredPlaybackQualityHeight", 0)),
         preferredPlaybackSpeed = loadPreferredPlaybackSpeed(),
         seekIntervalSeconds = prefs.getInt("seekIntervalSeconds", 10).coerceIn(5, 60),
         autoRotatePlayback = prefs.getBoolean("autoRotatePlayback", true),
@@ -1182,9 +1196,7 @@ class TubeDeckRepository private constructor(private val context: Context) {
                             val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
                             if (manager.activeNetwork == null) null else !manager.isActiveNetworkMetered
                         }.getOrNull()
-                        val chosenQuality = AutoSaveQualityPolicy.choose(latest.autoSaveQuality,
-                            latest.autoSaveNetworkQuality, latest.autoSaveUnmeteredQuality,
-                            latest.autoSaveMeteredQuality, unmetered)
+                        val chosenQuality = GlobalVideoQuality.download(latest.preferredPlaybackQualityHeight, unmetered)
                         val task = DownloadTask(
                             id = UUID.randomUUID().toString(),
                             url = url,
@@ -1225,7 +1237,7 @@ class TubeDeckRepository private constructor(private val context: Context) {
             DownloadTask(
                 id = UUID.randomUUID().toString(), url = url, videoId = videoId,
                 title = title ?: "Video $videoId", thumbnailUrl = getVideoThumbnail(videoId),
-                mode = mode, quality = if (mode == DownloadMode.AUDIO) "Best" else quality,
+                mode = mode, quality = if (mode == DownloadMode.AUDIO) "Best" else currentVideoDownloadQuality(),
                 outputFormat = if (mode == DownloadMode.AUDIO) "M4A/WebM" else "MP4/WebM",
                 createdAt = now, sessionId = sessionId, eventAt = now
             ).also { newTask ->
@@ -1249,7 +1261,7 @@ class TubeDeckRepository private constructor(private val context: Context) {
                 DownloadTask(
                     id = UUID.randomUUID().toString(), url = url, videoId = videoId,
                     title = item.title, thumbnailUrl = item.thumbnailUrl.ifBlank { getVideoThumbnail(videoId) },
-                    mode = mode, quality = if (mode == DownloadMode.AUDIO) "Best" else quality,
+                    mode = mode, quality = if (mode == DownloadMode.AUDIO) "Best" else currentVideoDownloadQuality(),
                     outputFormat = if (mode == DownloadMode.AUDIO) "M4A/WebM" else "MP4/WebM",
                     createdAt = now, sessionId = sessionId, eventAt = now
                 )
