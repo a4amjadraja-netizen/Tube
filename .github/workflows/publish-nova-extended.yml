@@ -42,6 +42,21 @@ jobs:
           name: MyTube-R20-complete-package
           path: dist/
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyTube-R20-ARM64
+          path: dist/app-arm64-debug.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyTube-R20-Universal
+          path: dist/app-universal-debug.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyTube-R20-Source
+          path: dist/MyTube-R20-Multi-Interface-Source.zip
+          if-no-files-found: error
       - name: Verify files and publish immutable candidate
         run: |
           set -euo pipefail
