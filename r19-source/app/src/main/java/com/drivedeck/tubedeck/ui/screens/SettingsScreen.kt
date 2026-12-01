@@ -180,7 +180,6 @@ fun SettingsScreen(
     var themeThumbnailRatio by remember { mutableStateOf(currentSettings.themeThumbnailRatio) }
     var themeSidebar by remember { mutableStateOf(currentSettings.themeSidebar) }
     var themeHaptics by remember { mutableStateOf(currentSettings.themeHaptics) }
-    var showLegacyThemes by remember { mutableStateOf(false) }
     var showClearWatchHistoryConfirm by remember { mutableStateOf(false) }
 
     // Persist each toggle, selection, theme and slider immediately. Preserve
@@ -361,7 +360,7 @@ fun SettingsScreen(
             SettingsCard(title = "Interface mode") {
                 Text("Choose a complete experience, not a color theme.", color = TubeDeckTextSecondary)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = interfaceMode == "Standard", onClick = { interfaceMode = "Standard" }, label = { Text("Standard themes") })
+                    FilterChip(selected = interfaceMode == "Standard", onClick = { interfaceMode = "Standard" }, label = { Text("Standard themes (14)") })
                     FilterChip(selected = interfaceMode == "NOVA", onClick = { interfaceMode = "NOVA"; desktopYoutubeUiEnabled = false }, label = { Text("NOVA") })
                 }
                 if (interfaceMode == "NOVA") {
@@ -402,7 +401,7 @@ fun SettingsScreen(
             }
 
             if (interfaceMode == "Standard") SettingsCard(title = "Theme Studio · Appearance") {
-                Text("Choose a complete visual experience. Eight featured themes, with additional legacy layouts retained. Changes apply immediately.", color = TubeDeckTextSecondary, fontSize = 13.sp)
+                Text("All 14 standard themes are shown below. Choose any theme directly; changes apply immediately.", color = TubeDeckTextSecondary, fontSize = 13.sp)
                 Text(
                     DeckThemeCatalog.get(appearancePreset).displayName,
                     color = TubeDeckTextPrimary,
@@ -423,8 +422,8 @@ fun SettingsScreen(
                         } else ThemeLayoutPreview(preview, expanded = true)
                     }
                 }
-                TextButton(onClick = { showLegacyThemes = !showLegacyThemes }) { Text(if (showLegacyThemes) "Show featured themes only" else "Show all themes") }
-                (DeckThemeCatalog.featuredPresets + if (showLegacyThemes) DeckThemeCatalog.otherPresets else emptyList()).chunked(2).forEach { row ->
+                Text("All ${DeckThemeCatalog.presets.size} themes", color = TubeDeckTextPrimary, fontWeight = FontWeight.SemiBold)
+                DeckThemeCatalog.presets.chunked(2).forEach { row ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)

@@ -9,7 +9,10 @@ import org.junit.Test
 class ModernThemeSystemTest {
     @Test fun everyVisibleThemeHasDistinctScreenComposition() {
         val presets = DeckThemeCatalog.presets
-        assertTrue("Expected ten or more complete layouts", presets.size >= 10)
+        assertEquals("All fourteen standard layouts must be available", 14, presets.size)
+        assertEquals(14, presets.map { it.name }.distinct().size)
+        assertEquals(14, presets.map { it.displayName }.distinct().size)
+        assertFalse(presets.any { it.name == "NOVA" })
         assertEquals(
             "Themes must differ in composition, surface treatment or player chrome",
             presets.size,
