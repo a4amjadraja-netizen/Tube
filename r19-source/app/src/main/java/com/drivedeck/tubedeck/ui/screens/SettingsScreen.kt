@@ -164,6 +164,8 @@ fun SettingsScreen(
     }
     var interfaceMode by remember { mutableStateOf(currentSettings.interfaceMode) }
     var novaIntensity by remember { mutableStateOf(currentSettings.novaIntensity) }
+    var novaAccentArgb by remember { mutableLongStateOf(currentSettings.novaAccentArgb) }
+    var novaBackgroundArgb by remember { mutableLongStateOf(currentSettings.novaBackgroundArgb) }
     var appearancePreset by remember { mutableStateOf(currentSettings.appearancePreset) }
     var fontScale by remember { mutableFloatStateOf(currentSettings.fontScale.coerceIn(0.95f, 1.45f)) }
     var themeAccentArgb by remember { mutableLongStateOf(currentSettings.themeAccentArgb) }
@@ -233,6 +235,8 @@ fun SettingsScreen(
                             toolbarPlacement = toolbarPlacement,
                             interfaceMode = interfaceMode,
                             novaIntensity = novaIntensity,
+                            novaAccentArgb = novaAccentArgb,
+                            novaBackgroundArgb = novaBackgroundArgb,
                             appearancePreset = appearancePreset,
                             fontScale = fontScale.coerceIn(0.95f, 1.45f),
                             themeAccentArgb = themeAccentArgb,
@@ -361,14 +365,15 @@ fun SettingsScreen(
                     FilterChip(selected = interfaceMode == "NOVA", onClick = { interfaceMode = "NOVA"; desktopYoutubeUiEnabled = false }, label = { Text("NOVA") })
                 }
                 if (interfaceMode == "NOVA") {
-                    NovaSettingsPreview()
+                    NovaSettingsPreview(novaAccentArgb,novaBackgroundArgb,novaIntensity)
                     Text("NOVA intensity", fontWeight = FontWeight.SemiBold)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("Lite","Balanced","Premium").forEach { level ->
                             FilterChip(selected = novaIntensity == level, onClick = { novaIntensity = level }, label = { Text(level) })
                         }
                     }
-                    Text("Lite minimizes effects. Balanced uses restrained motion; Premium enables richer effects where supported. Low-resource and car devices automatically use Lite.", color = TubeDeckTextSecondary, fontSize = 12.sp)
+                    Text("Lite: compact flat command strip and smaller spotlight. Balanced: structured workspace. Premium: larger editorial modules, richer panel depth and expanded dock. On low-resource/car devices, effects are reduced without changing your selected layout.", color = TubeDeckTextSecondary, fontSize = 12.sp)
+                    NovaPaletteEditor(novaAccentArgb,novaBackgroundArgb,{novaAccentArgb=it},{novaBackgroundArgb=it})
                     Text("Standard theme preferences are retained. The same media, downloads, history and quality settings are used in both modes.", color = TubeDeckTextSecondary, fontSize = 12.sp)
                 }
             }

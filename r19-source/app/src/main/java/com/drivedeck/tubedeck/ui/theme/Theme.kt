@@ -51,10 +51,12 @@ fun TubeDeckTheme(
     thumbnailRatio: String = "Theme", sidebar: String = "Remember", haptics: Boolean = true,
     sceneMotion: DeckSceneMotion? = null,
     interfaceMode: String = "Standard", novaIntensity: String = "Balanced",
+    novaAccentArgb: Long = 0xFFCBF56BL, novaBackgroundArgb: Long = 0xFF111713L,
     content: @Composable () -> Unit
 ) {
     val nova = interfaceMode == "NOVA"
-    val profile = if (nova) DeckThemeCatalog.nova else DeckVisualPolicy.profile(DeckThemeCatalog.get(appearancePreset), themeDensity, themeRadiusDp)
+    val novaLayout = NovaPolicy.layout(novaIntensity)
+    val profile = if (nova) DeckThemeCatalog.nova.copy(accentArgb=novaAccentArgb,backgroundArgb=novaBackgroundArgb,cornerRadiusDp=novaLayout.radius,contentGapDp=novaLayout.gap,navigationHeightDp=novaLayout.dockHeight,navigationRailWidthDp=novaLayout.railWidth) else DeckVisualPolicy.profile(DeckThemeCatalog.get(appearancePreset), themeDensity, themeRadiusDp)
     val context = LocalContext.current
     val systemDark = isSystemInDarkTheme()
     val lowRam = (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true
@@ -176,6 +178,7 @@ fun TubeDeckTheme(
     CompositionLocalProvider(
         LocalDeckThemeProfile provides profile,
         LocalDeckVisuals provides visuals,
+        LocalNovaDesign provides NovaDesign(novaPalette(novaAccentArgb,novaBackgroundArgb),novaLayout,effectivePerformance),
         LocalDeckSceneMotion provides sceneMotion,
         LocalDensity provides Density(
             density = baseDensity.density,

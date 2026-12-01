@@ -2900,10 +2900,15 @@ fun NativeExoPlayer(
                             .align(Alignment.BottomCenter)
                             .then(if (compactPortrait || (isDesktopWatch && !isFullscreen)) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars))
                             .padding(horizontal = if (playerTheme.playerChrome == DeckPlayerChrome.CINEMA) 18.dp else 10.dp, vertical = 1.dp)
-                            .clip(RoundedCornerShape(if (playerTheme.playerChrome == DeckPlayerChrome.CINEMA) 18.dp else 6.dp))
-                            .background(Color.Black.copy(alpha = if (playerTheme.playerChrome == DeckPlayerChrome.DESKTOP) .72f else .20f))
+                            .clip(RoundedCornerShape(if(playerTheme.name=="NOVA") LocalNovaDesign.current.layout.radius.dp else if (playerTheme.playerChrome == DeckPlayerChrome.CINEMA) 18.dp else 6.dp))
+                            .background(if(playerTheme.name=="NOVA") Color.Black.copy(alpha=if(LocalNovaDesign.current.layout.name=="Lite") .82f else .92f) else Color.Black.copy(alpha = if (playerTheme.playerChrome == DeckPlayerChrome.DESKTOP) .72f else .20f))
                             .padding(horizontal = 4.dp, vertical = 2.dp)
                     ) {
+                        if(playerTheme.name=="NOVA" && LocalNovaDesign.current.layout.name!="Lite") Row(Modifier.fillMaxWidth().padding(horizontal=5.dp),verticalAlignment=Alignment.CenterVertically) {
+                            Text("N / TRANSPORT",color=Color.White,fontFamily=FontFamily.Monospace,fontSize=10.sp,modifier=Modifier.weight(1f))
+                            TextButton(onClick={novaTools="Chapters"},contentPadding=PaddingValues(2.dp)){Text("Chapters",fontSize=11.sp,color=Color.White)}
+                            TextButton(onClick={novaTools="Notes"},contentPadding=PaddingValues(2.dp)){Text("Notes",fontSize=11.sp,color=Color.White)}
+                        }
                         // Keep only frequent playback controls beside the seek bar. Playback speed,
                         // dubbing and Equalizer live under the top-right Player settings gear.
                         @Composable fun SeekSection() {
@@ -4754,7 +4759,7 @@ private fun PortraitCompanionPanel(
     val desktopWatch = LocalDeckThemeProfile.current.name == "YouTube Desktop"
     val novaWatch = LocalDeckThemeProfile.current.name == "NOVA"
     Column(modifier = (if (ambientTint != null) modifier.background(Brush.verticalGradient(listOf(ambientTint, TubeDeckBackground))) else if (desktopWatch) modifier.background(TubeDeckBackground) else modifier.deckBackdrop()).imePadding()) {
-        if(novaWatch) Row(Modifier.fillMaxWidth().background(Color(0xFF1E2821)).padding(horizontal=8.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
+        if(novaWatch) Row(Modifier.fillMaxWidth().background(LocalNovaDesign.current.palette.panel).padding(horizontal=8.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
             Text("N / WATCH DESK",fontFamily=FontFamily.Monospace,fontWeight=FontWeight.Bold,fontSize=11.sp,color=TubeDeckAccentCyan,modifier=Modifier.weight(1f))
             TextButton(onClick={onNovaTools("Notes")},contentPadding=PaddingValues(2.dp)){Text("Tools",fontSize=11.sp)}
         }

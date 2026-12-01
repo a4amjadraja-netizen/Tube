@@ -430,46 +430,52 @@ private fun DesktopNavigationRail(current: ActiveScreen, downloads: Int, navigat
 }
 
 
-/** NOVA command switchboard: small index tabs, contextual transfer count and active marker. */
+/** NOVA is a text-first command index, not the standard icon tab bar. */
 @Composable
 private fun NovaCommandDock(current: ActiveScreen, downloads: Int, navigate: (ActiveScreen)->Unit,
     vertical: Boolean, placement: String, changePlacement: (String)->Unit, modifier: Modifier) {
+    val design=LocalNovaDesign.current
+    val palette=design.palette
+    val layout=design.layout
     val motion=LocalDeckVisuals.current.motion
     var entered by remember { mutableStateOf(false) }
     LaunchedEffect(Unit){entered=true}
     val reveal by animateFloatAsState(if(entered || !motion)1f else 0f,if(motion)tween(240) else snap(),label="NOVA dock reveal")
     var expanded by rememberSaveable { mutableStateOf(true) }
-    val railWidth by animateDpAsState(if(expanded)86.dp else 56.dp,if(motion)tween(220) else snap(),label="NOVA rail width")
-    val commands = listOf(
-        Triple(ActiveScreen.HOME,"Orbit",Icons.Default.Dashboard),
-        Triple(ActiveScreen.MIXES,"Collect",Icons.Default.QueueMusic),
-        Triple(ActiveScreen.DOWNLOADS,if(downloads>0) "Files $downloads" else "Files",Icons.Default.Download),
-        Triple(ActiveScreen.SETTINGS,"Control",Icons.Default.Tune))
-    @Composable fun Command(screen:ActiveScreen,label:String,icon:ImageVector,m:Modifier) {
-        val active = current == screen || (screen == ActiveScreen.DOWNLOADS && current == ActiveScreen.OFFLINE_VAULT)
-        val background by animateColorAsState(if(active) Color(0xFFCBF56B) else Color.Transparent,if(motion)tween(180) else snap(),label="NOVA command selection")
-        Column(m.clip(RoundedCornerShape(4.dp)).tvInputHighlight().clickable{navigate(screen)}
-            .background(background).heightIn(min=48.dp).padding(5.dp),
-            horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-            val fg=if(active) Color(0xFF111713) else TubeDeckTextPrimary
-            Icon(icon,label,tint=fg,modifier=Modifier.size(21.dp))
-            if(!vertical || expanded) Text(label,color=fg,fontSize=10.sp,fontWeight=FontWeight.Medium,maxLines=1)
+    val railWidth by animateDpAsState(if(expanded)layout.railWidth.dp else 52.dp,if(motion)tween(220) else snap(),label="NOVA rail width")
+    val commands=listOf(ActiveScreen.HOME to "Orbit",ActiveScreen.MIXES to "Collect",ActiveScreen.DOWNLOADS to "Files",ActiveScreen.SETTINGS to "Control")
+    @Composable fun Command(index:Int,screen:ActiveScreen,label:String,m:Modifier) {
+        val active=current==screen || (screen==ActiveScreen.DOWNLOADS && current==ActiveScreen.OFFLINE_VAULT)
+        val bg by animateColorAsState(if(active)palette.accent else palette.panel,if(motion)tween(180) else snap(),label="NOVA index")
+        val fg=if(active)palette.onAccent else palette.text
+        Column(m.clip(RoundedCornerShape(layout.radius.dp)).background(bg).tvInputHighlight().clickable{navigate(screen)}
+            .heightIn(min=48.dp).padding(horizontal=5.dp,vertical=if(layout.name=="Lite")4.dp else 7.dp),
+            verticalArrangement=Arrangement.Center,horizontalAlignment=if(vertical)Alignment.CenterHorizontally else Alignment.Start) {
+            Text("0"+(index+1),color=fg,fontFamily=androidx.compose.ui.text.font.FontFamily.Monospace,fontSize=if(layout.name=="Premium")18.sp else 11.sp,fontWeight=FontWeight.Bold)
+            if(!vertical || expanded)Text(if(screen==ActiveScreen.DOWNLOADS && downloads>0) "$label $downloads" else label,color=fg,fontSize=if(layout.name=="Premium")13.sp else 11.sp,fontWeight=FontWeight.Medium,maxLines=1)
+            if(active && layout.name!="Lite")Box(Modifier.fillMaxWidth().padding(top=3.dp).height(2.dp).background(fg.copy(alpha=.65f)))
         }
     }
+    val base=modifier.testTag("nova_command_index").graphicsLayer { alpha=reveal }
     if(vertical) {
-        Column(modifier.width(railWidth).fillMaxHeight().graphicsLayer { alpha=reveal; translationX=(1f-reveal)*-12.dp.toPx() }.background(Color(0xFF1E2821))
-            .verticalScroll(rememberScrollState()).padding(6.dp),horizontalAlignment=Alignment.CenterHorizontally,
-            verticalArrangement=Arrangement.spacedBy(8.dp)) {
-            IconButton(onClick={expanded=!expanded},modifier=Modifier.size(44.dp)){Icon(if(expanded)Icons.Default.ChevronLeft else Icons.Default.ChevronRight,if(expanded)"Compact command dock" else "Expand command dock",tint=Color(0xFFCBF56B))}
-            commands.forEach { (screen,label,icon)->Command(screen,label,icon,Modifier.fillMaxWidth()) }
+        Column(base.width(railWidth).fillMaxHeight().background(palette.background).border(1.dp,palette.line)
+            .verticalScroll(rememberScrollState()).padding(5.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)) {
+            Text("N /",fontFamily=androidx.compose.ui.text.font.FontFamily.Monospace,fontSize=22.sp,fontWeight=FontWeight.Bold,color=palette.action)
+            if(expanded && layout.name!="Lite")Text(layout.name.uppercase(),fontSize=9.sp,color=palette.muted)
+            commands.forEachIndexed { i,(screen,label)->Command(i,screen,label,Modifier.fillMaxWidth()) }
+            IconButton(onClick={expanded=!expanded},modifier=Modifier.size(44.dp)){Icon(if(expanded)Icons.Default.ChevronLeft else Icons.Default.ChevronRight,if(expanded)"Compact command index" else "Expand command index",tint=palette.action)}
             ToolbarPlacementChooser(placement,changePlacement,Modifier.size(44.dp))
         }
     } else {
-        Row(modifier.fillMaxWidth().navigationBarsPadding().graphicsLayer { alpha=reveal; translationY=(1f-reveal)*12.dp.toPx() }.padding(horizontal=8.dp,vertical=4.dp)
-            .clip(RoundedCornerShape(7.dp)).background(Color(0xFF1E2821)).border(1.dp,Color(0xFF38453A),RoundedCornerShape(7.dp)).padding(5.dp),
-            horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically) {
-            commands.forEach { (screen,label,icon)->Command(screen,label,icon,Modifier.weight(1f)) }
-            ToolbarPlacementChooser(placement,changePlacement,Modifier.size(42.dp))
+        Column(base.fillMaxWidth().navigationBarsPadding().background(palette.background).border(1.dp,palette.line).padding(horizontal=6.dp,vertical=3.dp)) {
+            if(layout.name!="Lite")Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                Text("N / COMMAND INDEX",fontFamily=androidx.compose.ui.text.font.FontFamily.Monospace,fontSize=10.sp,fontWeight=FontWeight.Bold,color=palette.action,modifier=Modifier.weight(1f))
+                Text(layout.name.uppercase(),fontSize=9.sp,color=palette.muted)
+            }
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically) {
+                commands.forEachIndexed { i,(screen,label)->Command(i,screen,label,Modifier.weight(if(screen==current && layout.name=="Premium")1.35f else 1f)) }
+                ToolbarPlacementChooser(placement,changePlacement,Modifier.size(40.dp))
+            }
         }
     }
 }

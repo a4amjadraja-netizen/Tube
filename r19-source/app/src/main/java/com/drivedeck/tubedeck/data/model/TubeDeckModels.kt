@@ -163,7 +163,9 @@ data class TubeDeckSettings(
     val themeSidebar: String = "Remember",
     val themeHaptics: Boolean = true,
     val interfaceMode: String = "Standard",
-    val novaIntensity: String = "Balanced"
+    val novaIntensity: String = "Balanced",
+    val novaAccentArgb: Long = 0xFFCBF56BL,
+    val novaBackgroundArgb: Long = 0xFF111713L
 )
 
 

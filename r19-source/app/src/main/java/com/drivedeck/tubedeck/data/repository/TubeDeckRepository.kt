@@ -231,6 +231,8 @@ class TubeDeckRepository private constructor(private val context: Context) {
             } ?: "Auto")
             putString("interfaceMode", next.interfaceMode)
             putString("novaIntensity", next.novaIntensity)
+            putLong("novaAccentArgb", next.novaAccentArgb)
+            putLong("novaBackgroundArgb", next.novaBackgroundArgb)
             putString("appearancePreset", next.appearancePreset)
             putFloat("fontScale", next.fontScale.coerceIn(0.95f, 1.45f))
             putLong("themeAccentArgb", next.themeAccentArgb)
@@ -339,6 +341,8 @@ class TubeDeckRepository private constructor(private val context: Context) {
             ?.takeIf { it in setOf("Auto", "Top", "Bottom", "Left", "Right") } ?: "Auto",
         interfaceMode = prefs.getString("interfaceMode", "Standard")?.takeIf { it == "NOVA" } ?: "Standard",
         novaIntensity = prefs.getString("novaIntensity", "Balanced")?.takeIf { it in listOf("Lite","Balanced","Premium") } ?: "Balanced",
+        novaAccentArgb = prefs.getLong("novaAccentArgb", 0xFFCBF56BL),
+        novaBackgroundArgb = prefs.getLong("novaBackgroundArgb", 0xFF111713L),
         appearancePreset = prefs.getString("appearancePreset", "Glass Midnight") ?: "Glass Midnight",
         fontScale = prefs.getFloat("fontScale", 1.10f).coerceIn(0.95f, 1.45f),
         themeAccentArgb = prefs.getLong("themeAccentArgb", 0xFF00D2FFL),

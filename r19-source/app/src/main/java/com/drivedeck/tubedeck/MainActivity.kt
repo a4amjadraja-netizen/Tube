@@ -215,6 +215,7 @@ class MainActivity : ComponentActivity() {
                 textArgb = activeAppearance.themeTextArgb,
                 appearancePreset = activeAppearance.appearancePreset,
                 interfaceMode = activeAppearance.interfaceMode, novaIntensity = activeAppearance.novaIntensity,
+                novaAccentArgb = activeAppearance.novaAccentArgb, novaBackgroundArgb = activeAppearance.novaBackgroundArgb,
                 appearanceMode = activeAppearance.themeAppearanceMode, themeDensity = activeAppearance.themeDensity,
                 themeRadiusDp = activeAppearance.themeRadiusDp, performance = activeAppearance.themePerformance,
                 motion = activeAppearance.themeMotionEnabled, ambient = activeAppearance.themeAmbientEnabled,

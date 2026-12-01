@@ -68,6 +68,23 @@ fun TopNavBar(
     }
     var queryText by remember(currentUrl) { mutableStateOf(displayedQuery) }
     val profile = LocalDeckThemeProfile.current
+    if(profile.name=="NOVA") {
+        val palette=LocalNovaDesign.current.palette
+        Row(modifier.fillMaxWidth().background(palette.panel).border(1.dp,palette.line).padding(horizontal=4.dp),verticalAlignment=Alignment.CenterVertically) {
+            IconButton(onClick=onBack,enabled=canGoBack){Icon(Icons.AutoMirrored.Filled.ArrowBack,"Back",tint=palette.text)}
+            SearchAssistField(queryText,{queryText=it},onNavigate,recentSearches,onRemoveRecentSearch,onClearRecentSearches,placeholder="N / Command search",modifier=Modifier.weight(1f))
+            IconButton(onClick=onReload){Icon(Icons.Default.Refresh,"Reload",tint=palette.action)}
+            Box {
+                var more by remember { mutableStateOf(false) }
+                IconButton(onClick={more=true}){Icon(Icons.Default.MoreVert,"Browser commands",tint=palette.action)}
+                DropdownMenu(expanded=more,onDismissRequest={more=false}) {
+                    listOf("Home" to onHome,"Forward" to onForward,"Downloads" to onOpenDownloads,"Offline" to onOpenOffline,"Settings" to onOpenSettings,"Protection" to onOpenShield).forEach { (label,action)->DropdownMenuItem(text={Text(label)},enabled=label!="Forward" || canGoForward,onClick={more=false;action()}) }
+                    DropdownMenuItem(text={Text("Account")},onClick={more=false;onGoogleAccountClick()})
+                }
+            }
+        }
+        return
+    }
     Surface(modifier = modifier.fillMaxWidth(), color = TubeDeckSurface, tonalElevation = if (LocalDeckVisuals.current.performance == "Performance" || profile.surfaceStyle == DeckSurfaceStyle.OLED) 0.dp else 2.dp) {
         BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp)) {
             val inline = landscape && maxWidth >= 720.dp
