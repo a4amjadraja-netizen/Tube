@@ -38,8 +38,9 @@ private fun novaTime(ms:Long):String {
 @Composable
 internal fun NovaWatchTools(videoKey:String,title:String,positionMs:Long,chapters:List<YoutubeStreamResolver.Chapter>,
     video:HomeVideo?, initialTab:String, seek:(Long)->Unit, dismiss:()->Unit, bookmarks:()->Unit,
-    download:(()->Unit)?, downloadPlaylist:(()->Unit)?, settings:()->Unit) {
-    val store=remember { NovaLibrary.get(LocalContext.current) }
+    download:(()->Unit)?, downloadPlaylist:(()->Unit)?, settings:()->Unit, pip:(()->Unit)?, audioOnly:()->Unit) {
+    val context=LocalContext.current
+    val store=remember(context) { NovaLibrary.get(context) }
     val library by store.state.collectAsState()
     var tab by rememberSaveable(videoKey,initialTab) { mutableStateOf(initialTab) }
     var draft by rememberSaveable(videoKey) { mutableStateOf("") }
@@ -106,6 +107,8 @@ internal fun NovaWatchTools(videoKey:String,title:String,positionMs:Long,chapter
                                     OutlinedButton(onClick={dismiss();bookmarks()},modifier=Modifier.fillMaxWidth()){Text("Saved moments")}
                                     download?.let { action->OutlinedButton(onClick={dismiss();action()},modifier=Modifier.fillMaxWidth()){Text("Download video")} }
                                     downloadPlaylist?.let { action->OutlinedButton(onClick={dismiss();action()},modifier=Modifier.fillMaxWidth()){Text("Download collection")} }
+                                    pip?.let { action->OutlinedButton(onClick={dismiss();action()},modifier=Modifier.fillMaxWidth()){Text("Picture in picture")} }
+                                    OutlinedButton(onClick={dismiss();audioOnly()},modifier=Modifier.fillMaxWidth()){Text("Audio only")}
                                     OutlinedButton(onClick={dismiss();settings()},modifier=Modifier.fillMaxWidth()){Text("Playback and global quality settings")}
                                 }
                             }

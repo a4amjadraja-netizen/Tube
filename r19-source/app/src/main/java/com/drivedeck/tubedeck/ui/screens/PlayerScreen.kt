@@ -3468,7 +3468,7 @@ fun NativeExoPlayer(
         NovaWatchTools(videoKey=id ?: media.id, title=title, positionMs=currentPosition, chapters=resolved?.chapters.orEmpty(),
             video=id?.let { com.drivedeck.tubedeck.data.model.HomeVideo(it,title,media.mediaUri,media.thumbnailUrl,resolved?.uploaderName.orEmpty()) },
             initialTab=novaTools ?: "Notes", seek={ ms->exoPlayer.seekTo(ms.coerceIn(0L,duration.coerceAtLeast(0L))) },
-            dismiss={novaTools=null},bookmarks={showBookmarks=true},download=onDownloadVideo,downloadPlaylist=onDownloadPlaylist,settings={showSettings=true})
+            dismiss={novaTools=null},bookmarks={showBookmarks=true},download=onDownloadVideo,downloadPlaylist=onDownloadPlaylist,settings={showSettings=true},pip=if(pipEnabled) ({ onEnterPip() }) else null,audioOnly=onAudioOnly)
     }
 
     if (showBookmarks) {

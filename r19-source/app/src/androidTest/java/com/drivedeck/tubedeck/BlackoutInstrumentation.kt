@@ -42,6 +42,7 @@ class BlackoutInstrumentation : Instrumentation() {
     override fun onStart() {
         try {
             if (phase == "visual") {
+                verifyNovaWorkspaceStorage()
                 verifyThemeMatrix()
                 finish(Activity.RESULT_OK, Bundle().apply { putString("stream", "\nVISUAL_SMOKE_PASSED\n") })
                 return
@@ -64,6 +65,40 @@ class BlackoutInstrumentation : Instrumentation() {
 
     /** Emulator-only smoke evidence: actual app windows, not fabricated concept images.
      * This checks rendering and navigation; it is not a reference-image parity test. */
+    private fun verifyNovaWorkspaceStorage() {
+        val store = com.drivedeck.tubedeck.data.repository.NovaLibrary.get(targetContext)
+        val topic = "NOVA CI " + System.nanoTime()
+        val key = "nova-ci-" + System.nanoTime()
+        val video = com.drivedeck.tubedeck.data.model.HomeVideo(key, "NOVA CI", "https://www.youtube.com/watch?v=abcdefghijk", "")
+        var noteId: String? = null
+        try {
+            onMain {
+                store.pin(topic)
+                store.pin(topic.uppercase())
+                check(store.state.value.topics.count { it.equals(topic, true) } == 1)
+                store.toggleLater(video)
+                check(store.state.value.later.any { it.videoId == key })
+                store.saveNote(null, key, "NOVA CI", 1234L, "First note")
+                val note = store.state.value.notes.first { it.videoKey == key }
+                noteId = note.id
+                store.saveNote(note.id, key, "NOVA CI", 5678L, "Edited note")
+                val edited = store.state.value.notes.single { it.videoKey == key }
+                check(edited.id == note.id && edited.positionMs == 5678L && edited.text == "Edited note")
+                val saved = targetContext.getSharedPreferences("nova_personal_workspace", android.content.Context.MODE_PRIVATE)
+                check(saved.getString("topics","")!!.contains(topic))
+                check(saved.getString("later","")!!.contains(key))
+                check(saved.getString("notes","")!!.contains("Edited note"))
+            }
+            checkpoint("NOVA pin, watch later and note storage passed")
+        } finally {
+            onMain {
+                store.unpin(topic)
+                if (store.state.value.later.any { it.videoId == key }) store.toggleLater(video)
+                noteId?.let { store.deleteNote(it) }
+            }
+        }
+    }
+
     private fun verifyThemeMatrix() {
         val names = listOf("YouTube Classic", "YouTube Desktop", "SmartTube TV", "Cinema", "Glass Midnight",
             "AMOLED Infinity", "Material Expressive", "DriveDeck Automotive Pro", "NOVA")
