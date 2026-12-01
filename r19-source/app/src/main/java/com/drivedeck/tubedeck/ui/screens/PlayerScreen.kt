@@ -2215,7 +2215,17 @@ fun NativeExoPlayer(
         }
         .focusable() else Modifier
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize().background(Color.Black)
+    // Optional frame-sampled ambient light, isolated from decoding and playback state.
+    val ambientVisuals = LocalDeckVisuals.current
+    val ambientBlackout by com.drivedeck.tubedeck.data.repository.TubeDeckRepository.get(context).screenBlackoutEnabled.collectAsState()
+    var ambientPlayerView by remember { mutableStateOf<PlayerView?>(null) }
+    val ambientAllowed = ambientVisuals.ambient && !lowResourceMode && !carHeadUnit && !ambientBlackout &&
+        isPlaying && firstFrameRendered && hasCompanion && !isFullscreen && !inPictureInPicture && !isPipMode(activity)
+    val ambientFrame = rememberDeckAmbientFrame(ambientPlayerView, ambientAllowed, ambientVisuals.performance)
+    val ambientBase = TubeDeckBackground
+    val ambientTint = if (ambientFrame == null) ambientBase else androidx.compose.ui.graphics.lerp(ambientBase, ambientFrame,
+        if (ambientVisuals.performance == "Premium") .17f else .075f)
+    BoxWithConstraints(modifier = modifier.fillMaxSize().background(if (ambientAllowed) ambientTint else Color.Black)
         .then(if (!isFullscreen && !inPictureInPicture && !isPipMode(activity)) Modifier.windowInsetsPadding(WindowInsets.safeDrawing) else Modifier)) {
         val split = wideCompanion && maxWidth >= 560.dp
         val desktopInfoBelowPlayer = isDesktopWatch && split && maxHeight >= 420.dp
@@ -2250,6 +2260,7 @@ fun NativeExoPlayer(
                     val view = if (carHeadUnit) {
                         LayoutInflater.from(ctx).inflate(R.layout.mytube_car_player_view, null, false) as PlayerView
                     } else PlayerView(ctx)
+                    ambientPlayerView = view
                     PlaybackDiagnostics.record(ctx, "video_surface", view.videoSurfaceView?.javaClass?.simpleName.orEmpty())
                     view.apply {
                         player = exoPlayer
@@ -2272,7 +2283,7 @@ fun NativeExoPlayer(
                     )
                 },
                 modifier = Modifier.fillMaxSize(),
-                onRelease = { view -> view.player = null }
+                onRelease = { view -> if (ambientPlayerView === view) ambientPlayerView = null; view.player = null }
             )
             }
 
@@ -3283,7 +3294,7 @@ fun NativeExoPlayer(
 
         if (desktopInfoBelowPlayer) {
             Column(Modifier.align(if (playlistOnLeft) Alignment.BottomEnd else Alignment.BottomStart)
-                .width(playerWidth).height(desktopInfoHeight).background(TubeDeckBackground).padding(horizontal = 12.dp, vertical = 7.dp)) {
+                .width(playerWidth).height(desktopInfoHeight).background(if (ambientAllowed) ambientTint else TubeDeckBackground).padding(horizontal = 12.dp, vertical = 7.dp)) {
                 Text(resolved?.title?.takeIf { it.isNotBlank() } ?: media.title, color = TubeDeckTextPrimary,
                     fontWeight = FontWeight.SemiBold, fontSize = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -3372,6 +3383,7 @@ fun NativeExoPlayer(
                 onToggleDensity = { compactQueue = !compactQueue; saveWatchLayout() },
                 onResize = { fraction -> if (split) playerFraction = fraction else stackedFraction = fraction.coerceIn(.25f, .70f); saveWatchLayout() },
                 onFullscreen = { isFullscreen = true; controlsVisible = true },
+                ambientTint = if (ambientAllowed && ambientFrame != null) ambientTint else null,
                 modifier = if (split) Modifier.align(if (playlistOnLeft) Alignment.CenterStart else Alignment.CenterEnd).width(companionWidth).fillMaxHeight()
                     else Modifier.align(Alignment.BottomCenter).fillMaxWidth().height((maxHeight - portraitPlayerHeight - dividerSize).coerceAtLeast(0.dp))
             )
@@ -4591,6 +4603,7 @@ private fun PortraitCompanionPanel(
     onToggleDensity: () -> Unit,
     onResize: (Float) -> Unit,
     onFullscreen: () -> Unit,
+    ambientTint: Color? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -4689,7 +4702,7 @@ private fun PortraitCompanionPanel(
     fun closeDetails() { showDescription = false; if (showComments) onToggleComments() }
     fun selectSection(destination: WatchSection) { requestedSection = destination.name; closeDetails() }
     val desktopWatch = LocalDeckThemeProfile.current.name == "YouTube Desktop"
-    Column(modifier = (if (desktopWatch) modifier.background(TubeDeckBackground) else modifier.deckBackdrop()).imePadding()) {
+    Column(modifier = (if (ambientTint != null) modifier.background(Brush.verticalGradient(listOf(ambientTint, TubeDeckBackground))) else if (desktopWatch) modifier.background(TubeDeckBackground) else modifier.deckBackdrop()).imePadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 2.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(if (titleShownBelowPlayer) "Watch queue" else displayTitle, color = TubeDeckTextPrimary, fontWeight = FontWeight.SemiBold,
