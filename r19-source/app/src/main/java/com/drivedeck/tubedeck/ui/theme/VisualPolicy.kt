@@ -6,10 +6,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-data class DeckVisuals(val motion: Boolean = true, val ambient: Boolean = false, val performance: String = "Balanced")
+data class DeckVisuals(val motion: Boolean = true, val ambient: Boolean = false, val performance: String = "Balanced", val thumbnailRatio: String = "Theme", val sidebar: String = "Remember", val haptics: Boolean = true)
 val LocalDeckVisuals = compositionLocalOf { DeckVisuals() }
 enum class DeckViewport { PHONE, LANDSCAPE, TABLET, TV, AUTOMOTIVE }
 object DeckVisualPolicy {
+    fun thumbnailRatio(choice: String, fallback: Float = 16f/9f): Float = when (choice) {
+        "16:9" -> 16f/9f; "4:3" -> 4f/3f; "Square" -> 1f; "Wide" -> 2.2f; else -> fallback
+    }
+    fun sidebarLeft(choice: String, saved: Boolean): Boolean = when (choice) { "Left" -> true; "Right" -> false; else -> saved }
+    fun blurRadius(mode: String, sdk: Int): Int = if (sdk < 31) 0 else when (mode) { "Premium" -> 24; "Balanced" -> 10; else -> 0 }
+
     fun viewport(width: Int, height: Int, tv: Boolean, car: Boolean): DeckViewport = when {
         car -> DeckViewport.AUTOMOTIVE
         tv -> DeckViewport.TV
@@ -64,6 +70,9 @@ object DeckVisualPolicy {
         return profile.navigationPlacement
     }
 }
+@Composable
+fun deckThumbnailRatio(fallback: Float = 16f/9f): Float = DeckVisualPolicy.thumbnailRatio(LocalDeckVisuals.current.thumbnailRatio, fallback)
+
 @Composable
 fun Modifier.deckBackdrop(): Modifier {
     val style = LocalDeckThemeProfile.current.surfaceStyle

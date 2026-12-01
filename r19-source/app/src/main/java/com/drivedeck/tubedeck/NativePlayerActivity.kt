@@ -239,6 +239,7 @@ class NativePlayerActivity : ComponentActivity() {
                 appearanceMode = settings.themeAppearanceMode, themeDensity = settings.themeDensity,
                 themeRadiusDp = settings.themeRadiusDp, performance = settings.themePerformance,
                 motion = settings.themeMotionEnabled, ambient = settings.themeAmbientEnabled,
+                thumbnailRatio = settings.themeThumbnailRatio, sidebar = settings.themeSidebar, haptics = settings.themeHaptics,
                 lowResource = settings.lowResourceMode, car = settings.xyAutoCompatibilityMode
             ) {
                 val media = currentMedia

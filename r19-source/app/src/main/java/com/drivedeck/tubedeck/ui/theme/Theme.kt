@@ -20,6 +20,17 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
@@ -40,13 +51,14 @@ fun TubeDeckTheme(
     appearanceMode: String = "Preset", themeDensity: String = "Theme", themeRadiusDp: Int = -1,
     performance: String = "Auto", motion: Boolean = true, ambient: Boolean = true,
     lowResource: Boolean = false, car: Boolean = false,
+    thumbnailRatio: String = "Theme", sidebar: String = "Remember", haptics: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val profile = DeckVisualPolicy.profile(DeckThemeCatalog.get(appearancePreset), themeDensity, themeRadiusDp)
     val context = LocalContext.current
     val systemDark = isSystemInDarkTheme()
     val lowRam = (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true
-    val visuals = DeckVisualPolicy.visuals(performance, lowRam, car || profile.surfaceStyle == DeckSurfaceStyle.AUTOMOTIVE, lowResource, motion, ambient)
+    val visuals = DeckVisualPolicy.visuals(performance, lowRam, car || profile.surfaceStyle == DeckSurfaceStyle.AUTOMOTIVE, lowResource, motion, ambient).copy(thumbnailRatio = thumbnailRatio, sidebar = sidebar, haptics = haptics && !car)
     val forcedDark = when (appearanceMode) { "System" -> systemDark; "Dark" -> true; "Light" -> false; else -> null }
     val selectedBg = when (forcedDark) {
         true -> if (profile.surfaceStyle == DeckSurfaceStyle.OLED) 0xFF000000L else if (Color(profile.backgroundArgb.toInt()).luminance() < .5f) profile.backgroundArgb else if (profile.name.startsWith("YouTube")) 0xFF0F0F0FL else 0xFF151321L
@@ -169,7 +181,11 @@ fun TubeDeckTheme(
         )
     ) {
         MaterialTheme(colorScheme = scheme, typography = typography, shapes = shapes) {
-            ProvideTextStyle(typography.bodyMedium) { content() }
+            ProvideTextStyle(typography.bodyMedium) {
+                // Keep the original content composition alive: animate the palette layer, not the player.
+                val tint by animateColorAsState(background, animationSpec = if (visuals.motion) tween(240) else snap(), label = "theme background")
+                Box(Modifier.fillMaxSize().background(tint)) { content() }
+            }
         }
     }
 }

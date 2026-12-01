@@ -236,6 +236,9 @@ class TubeDeckRepository private constructor(private val context: Context) {
             putString("themePerformance", next.themePerformance)
             putBoolean("themeMotionEnabled", next.themeMotionEnabled)
             putBoolean("themeAmbientEnabled", next.themeAmbientEnabled)
+            putString("themeThumbnailRatio", next.themeThumbnailRatio)
+            putString("themeSidebar", next.themeSidebar)
+            putBoolean("themeHaptics", next.themeHaptics)
             apply()
         }
         if (!next.homeSuggestionsEnabled) {
@@ -328,7 +331,10 @@ class TubeDeckRepository private constructor(private val context: Context) {
         themeRadiusDp = prefs.getInt("themeRadiusDp", -1).coerceIn(-1,24),
         themePerformance = prefs.getString("themePerformance", "Auto") ?: "Auto",
         themeMotionEnabled = prefs.getBoolean("themeMotionEnabled", true),
-        themeAmbientEnabled = prefs.getBoolean("themeAmbientEnabled", true)
+        themeAmbientEnabled = prefs.getBoolean("themeAmbientEnabled", true),
+        themeThumbnailRatio = prefs.getString("themeThumbnailRatio", "Theme") ?: "Theme",
+        themeSidebar = prefs.getString("themeSidebar", "Remember") ?: "Remember",
+        themeHaptics = prefs.getBoolean("themeHaptics", true)
     )
 
     private fun loadPreferredPlaybackSpeed(): Float {

@@ -179,6 +179,9 @@ fun SettingsScreen(
     var themePerformance by remember { mutableStateOf(currentSettings.themePerformance) }
     var themeMotionEnabled by remember { mutableStateOf(currentSettings.themeMotionEnabled) }
     var themeAmbientEnabled by remember { mutableStateOf(currentSettings.themeAmbientEnabled) }
+    var themeThumbnailRatio by remember { mutableStateOf(currentSettings.themeThumbnailRatio) }
+    var themeSidebar by remember { mutableStateOf(currentSettings.themeSidebar) }
+    var themeHaptics by remember { mutableStateOf(currentSettings.themeHaptics) }
     var showLegacyThemes by remember { mutableStateOf(false) }
     var showClearWatchHistoryConfirm by remember { mutableStateOf(false) }
 
@@ -249,7 +252,10 @@ fun SettingsScreen(
                             themeRadiusDp = themeRadiusDp,
                             themePerformance = themePerformance,
                             themeMotionEnabled = themeMotionEnabled,
-                            themeAmbientEnabled = themeAmbientEnabled
+                            themeAmbientEnabled = themeAmbientEnabled,
+                            themeThumbnailRatio = themeThumbnailRatio,
+                            themeSidebar = themeSidebar,
+                            themeHaptics = themeHaptics
     )
     LaunchedEffect(Unit) {
         snapshotFlow { draftSettings() }
@@ -501,6 +507,25 @@ fun SettingsScreen(
                 Slider(value = (if (themeRadiusDp < 0) studioProfile.cornerRadiusDp else themeRadiusDp).toFloat(),
                     onValueChange = { themeRadiusDp = it.toInt() }, valueRange = 0f..24f, steps = 11)
                 TextButton(onClick = { themeRadiusDp = -1 }) { Text("Use theme corners") }
+                Text("Thumbnail proportions", color = TubeDeckTextPrimary, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Theme", "16:9", "4:3", "Square", "Wide").forEach { ratio ->
+                        FilterChip(selected = themeThumbnailRatio == ratio, onClick = { themeThumbnailRatio = ratio }, label = { Text(ratio) })
+                    }
+                }
+                Text("Watch sidebar", color = TubeDeckTextPrimary, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Remember", "Left", "Right").forEach { side ->
+                        FilterChip(selected = themeSidebar == side, onClick = { themeSidebar = side }, label = { Text(side) })
+                    }
+                }
+                Text("Navigation position", color = TubeDeckTextPrimary, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Auto", "Top", "Bottom", "Left", "Right").forEach { position ->
+                        FilterChip(selected = toolbarPlacement == position, onClick = { toolbarPlacement = position }, label = { Text(position) })
+                    }
+                }
+                ToggleRow("Tactile feedback", themeHaptics) { themeHaptics = it }
                 Text("Visual performance", color = TubeDeckTextPrimary, fontWeight = FontWeight.SemiBold)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Auto", "Performance", "Balanced", "Premium").forEach { mode ->
@@ -557,6 +582,9 @@ fun SettingsScreen(
                             themePerformance = "Auto"
                             themeMotionEnabled = true
                             themeAmbientEnabled = true
+                            themeThumbnailRatio = "Theme"
+                            themeSidebar = "Remember"
+                            themeHaptics = true
                             themeTextArgb = 0xFFFFFFFFL
                         },
                         modifier = Modifier.weight(1f)

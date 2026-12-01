@@ -649,7 +649,7 @@ private fun MediaQuickLane(
                     ) {
                         VideoThumbnail(
                             video,
-                            Modifier.fillMaxWidth().aspectRatio(if (square) 1f else 16f / 9f)
+                            Modifier.fillMaxWidth().aspectRatio(deckThumbnailRatio(if (square) 1f else 16f / 9f))
                         )
                         Spacer(Modifier.height(5.dp))
                         Text(video.title, color = TubeDeckTextPrimary,
@@ -1407,11 +1407,11 @@ private fun HomeFeedColumn(
     val state = rememberLazyListState()
     val profile = LocalDeckThemeProfile.current
     val cardShape = RoundedCornerShape(profile.cornerRadiusDp.dp)
-    val imageRatio = when(profile.geometry) {
+    val imageRatio = deckThumbnailRatio(when(profile.geometry) {
         DeckCardGeometry.CINEMA -> 16f / 9f
         DeckCardGeometry.TERMINAL -> 1.6f
         else -> 16f / 9f
-    }
+    })
     val focusIndex = videos.indexOfFirst { it.videoId == focusVideoId }
     LaunchedEffect(horizontal, focusIndex) {
         if (focusIndex >= 0) state.scrollToItem(focusIndex)
@@ -1735,7 +1735,7 @@ private fun VideoTileCard(
     Column(modifier = modifier.tvInputHighlight(RoundedCornerShape(profile.cornerRadiusDp.dp)).clickable(onClick = onClick)) {
         VideoThumbnail(
             video = video,
-            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+            modifier = Modifier.fillMaxWidth().aspectRatio(deckThumbnailRatio())
         )
         Spacer(Modifier.height(7.dp))
         Text(

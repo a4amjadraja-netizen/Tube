@@ -215,6 +215,7 @@ class MainActivity : ComponentActivity() {
                 appearanceMode = activeAppearance.themeAppearanceMode, themeDensity = activeAppearance.themeDensity,
                 themeRadiusDp = activeAppearance.themeRadiusDp, performance = activeAppearance.themePerformance,
                 motion = activeAppearance.themeMotionEnabled, ambient = activeAppearance.themeAmbientEnabled,
+                thumbnailRatio = activeAppearance.themeThumbnailRatio, sidebar = activeAppearance.themeSidebar, haptics = activeAppearance.themeHaptics,
                 lowResource = activeAppearance.lowResourceMode, car = activeAppearance.xyAutoCompatibilityMode
             ) {
                 val googleSession = remember { GoogleAccountSession.get(applicationContext) }

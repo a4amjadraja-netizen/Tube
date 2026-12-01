@@ -158,7 +158,10 @@ data class TubeDeckSettings(
     val themeRadiusDp: Int = -1,
     val themePerformance: String = "Auto",
     val themeMotionEnabled: Boolean = true,
-    val themeAmbientEnabled: Boolean = true
+    val themeAmbientEnabled: Boolean = true,
+    val themeThumbnailRatio: String = "Theme",
+    val themeSidebar: String = "Remember",
+    val themeHaptics: Boolean = true
 )
 
 

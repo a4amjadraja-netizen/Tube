@@ -633,7 +633,7 @@ fun OfflineMediaCard(media: OfflineMedia, selected: Boolean, enabled: Boolean, o
         color = TubeDeckSurfaceVariant
     ) {
         Column(modifier = Modifier.padding(profile.contentGapDp.dp)) {
-            Box(modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(cardShape)) {
+            Box(modifier = Modifier.fillMaxWidth().aspectRatio(deckThumbnailRatio()).clip(cardShape)) {
                 OfflineThumbnail(media = media, modifier = Modifier.fillMaxSize())
                 if (media.durationSeconds > 0) {
                     val seconds = media.durationSeconds

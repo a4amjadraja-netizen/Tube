@@ -1263,7 +1263,9 @@ fun NativeExoPlayer(
     var stackedFraction by rememberSaveable(stackKey) { mutableFloatStateOf(watchPrefs.getFloat(stackKey,
         if (isPortrait) (configuration.screenWidthDp / watchPresentation.portraitPlayerRatio / configuration.screenHeightDp.coerceAtLeast(1)).coerceIn(.25f, .60f) else .58f).coerceIn(.25f, .70f)) }
     val companionStateHolder = rememberSaveableStateHolder()
-    var playlistOnLeft by rememberSaveable(layoutKey) { mutableStateOf(watchPrefs.getBoolean("left_$layoutKey", false)) }
+    val studioSidebar = LocalDeckVisuals.current.sidebar
+    var playlistOnLeft by rememberSaveable(layoutKey) { mutableStateOf(DeckVisualPolicy.sidebarLeft(studioSidebar, watchPrefs.getBoolean("left_$layoutKey", false))) }
+    LaunchedEffect(studioSidebar, layoutKey) { playlistOnLeft = DeckVisualPolicy.sidebarLeft(studioSidebar, playlistOnLeft) }
     var compactQueue by rememberSaveable(layoutKey) { mutableStateOf(watchPrefs.getBoolean("compact_$layoutKey", playerTheme.playerChrome != DeckPlayerChrome.LIVING_ROOM && playerTheme.playerChrome != DeckPlayerChrome.CINEMA)) }
     fun saveWatchLayout() {
         watchPrefs.edit().putBoolean("theater_$layoutKey", nativeTheater)
