@@ -1,0 +1,8 @@
+MyTube R18 validation
+PASS: 27,769 executable JVM assertions for width policies, optional action budget and typography size.
+PASS: 154 Kotlin/Kotlin-script files parsed, 0 syntax errors (not Android type-check/compile).
+PASS: ZIP CRC and all 221 source manifest file hashes; BAT embedded ZIP identical; bootstrap checksum; CMD command length.
+PASS: R17 source files retained except regenerated manifest; R13 app identity, manifest, API levels, ABI/signing/native packaging settings unchanged.
+NOT RUN: Windows PowerShell execution, Android Gradle build, signing, real-device search/keyboard/UI, playback and XY Auto installation. Exact YouTube font size is not published in official help; 16 sp normal sans-serif is the proposed reference, 18 sp TV/remote adaptation. Native search workspace intentionally replaces the feed only while searching. Actual IME behavior depends on device and keyboard. The YouTube website's own search UI is unchanged.
+ZIP SHA256: cf4e742702f0afebe2b1a20ef3969c5ee4bf9630369d9e05c2aac9fe9c33fc4c
+BAT SHA256: 0978e8df53e054895fe8d1fec4ef80943ced20737a8c98a4b1944d876bf75535

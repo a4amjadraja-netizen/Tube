@@ -1,0 +1,404 @@
+package com.drivedeck.tubedeck.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.drivedeck.tubedeck.ActiveScreen
+import com.drivedeck.tubedeck.ui.theme.*
+
+@Composable
+fun TubeDeckBottomBar(
+    currentScreen: ActiveScreen,
+    activeDownloadCount: Int,
+    blockedAdsCount: Int,
+    onNavigate: (ActiveScreen) -> Unit,
+    toolbarPlacement: String = "Auto",
+    placement: DeckNavigationPlacement = DeckNavigationPlacement.BOTTOM,
+    onToolbarPlacementChange: (String) -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    val profile = LocalDeckThemeProfile.current
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+            .border(width = 1.dp, color = TubeDeckBorder)
+            .then(if (placement == DeckNavigationPlacement.BOTTOM)
+                Modifier.navigationBarsPadding() else Modifier),
+        color = TubeDeckSurface,
+        tonalElevation = if (profile.name == "AMOLED Black") 0.dp else 8.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = profile.contentGapDp.dp / 2,
+                    vertical = if (placement == DeckNavigationPlacement.TOP) 2.dp
+                        else (profile.navigationHeightDp - 48).coerceAtLeast(3).dp / 2
+                ),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // 1. HOME (Renamed from Deck)
+            DeckNavItem(
+                icon = Icons.Default.Home,
+                label = "Home",
+                isSelected = currentScreen == ActiveScreen.HOME,
+                onClick = { onNavigate(ActiveScreen.HOME) },
+                testTag = "nav_home_tab",
+                inline = placement == DeckNavigationPlacement.TOP,
+                modifier = Modifier.weight(1f)
+            )
+
+            // 2. MIXES/PLAYLIST (Renamed from Mixes)
+            DeckNavItem(
+                icon = Icons.Default.QueueMusic,
+                label = "Mixes/Playlist",
+                isSelected = currentScreen == ActiveScreen.MIXES,
+                onClick = { onNavigate(ActiveScreen.MIXES) },
+                testTag = "nav_mixes_tab",
+                inline = placement == DeckNavigationPlacement.TOP,
+                modifier = Modifier.weight(1.2f)
+            )
+
+            // 3. CENTER: DOWNLOADS
+            if (placement == DeckNavigationPlacement.TOP || profile.name in setOf("YouTube Classic", "YouTube Desktop")) {
+                DeckNavItem(icon = Icons.Default.Download,
+                    label = if (activeDownloadCount > 0) "Downloads ($activeDownloadCount)" else "Downloads",
+                    isSelected = currentScreen == ActiveScreen.DOWNLOADS || currentScreen == ActiveScreen.OFFLINE_VAULT,
+                    testTag = "nav_downloads_center_btn", onClick = { onNavigate(ActiveScreen.DOWNLOADS) },
+                    modifier = Modifier.weight(1f), inline = placement == DeckNavigationPlacement.TOP)
+            } else CenterDownloadsButton(
+                isSelected = currentScreen == ActiveScreen.DOWNLOADS || currentScreen == ActiveScreen.OFFLINE_VAULT,
+                badgeCount = activeDownloadCount,
+                onClick = { onNavigate(ActiveScreen.DOWNLOADS) },
+                modifier = Modifier.padding(horizontal = 2.dp)
+            )
+
+            // 5. SETTINGS
+            DeckNavItem(
+                icon = Icons.Default.Settings,
+                label = "Settings",
+                isSelected = currentScreen == ActiveScreen.SETTINGS,
+                onClick = { onNavigate(ActiveScreen.SETTINGS) },
+                testTag = "nav_settings_tab",
+                inline = placement == DeckNavigationPlacement.TOP,
+                modifier = Modifier.weight(1f)
+            )
+            ToolbarPlacementChooser(
+                selected = toolbarPlacement,
+                onSelected = onToolbarPlacementChange,
+                modifier = Modifier.size(48.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun CenterDownloadsButton(
+    isSelected: Boolean,
+    badgeCount: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .tvInputHighlight(RoundedCornerShape(16.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 4.dp, vertical = 2.dp)
+            .testTag("nav_downloads_center_btn")
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.radialGradient(
+                            listOf(
+                                TubeDeckAccentCyan.copy(alpha = if (isSelected) 0.95f else 0.25f),
+                                TubeDeckAccentCyan.copy(alpha = if (isSelected) 0.65f else 0.10f)
+                            )
+                        )
+                    )
+                    .border(
+                        1.5.dp,
+                        if (isSelected) TubeDeckAccentCyanGlow else TubeDeckAccentCyan.copy(alpha = 0.5f),
+                        CircleShape
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Default.Download,
+                    contentDescription = "Downloads",
+                    tint = if (isSelected) TubeDeckBackground else TubeDeckAccentCyan,
+                    modifier = Modifier.size(25.dp)
+                )
+            }
+
+            if (badgeCount > 0) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 2.dp, y = (-2).dp)
+                        .size(14.dp)
+                        .clip(CircleShape)
+                        .background(TubeDeckAccentAmber),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (badgeCount > 9) "9+" else "$badgeCount",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = TubeDeckBackground
+                    )
+                }
+            }
+        }
+
+        Text(
+            text = "Downloads",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (isSelected) TubeDeckAccentCyan else TubeDeckTextPrimary
+        )
+    }
+}
+
+@Composable
+private fun DeckNavItem(
+    icon: ImageVector,
+    label: String,
+    isSelected: Boolean,
+    testTag: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    inline: Boolean = false
+) {
+    val profile = LocalDeckThemeProfile.current
+    val shape = RoundedCornerShape(profile.cornerRadiusDp.dp)
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .tvInputHighlight(shape)
+            .background(if (isSelected && profile.name != "YouTube Classic") TubeDeckAccentCyan.copy(alpha = .12f) else Color.Transparent)
+            .clickable { onClick() }
+            .heightIn(min = if (inline) 44.dp else 54.dp)
+            .padding(vertical = 5.dp)
+            .testTag(testTag),
+        contentAlignment = Alignment.Center
+    ) {
+        if (inline) {
+            Row(verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.padding(horizontal = 3.dp)) {
+                Icon(icon, contentDescription = label,
+                    tint = if (isSelected) TubeDeckAccentCyan else TubeDeckTextSecondary,
+                    modifier = Modifier.size(18.dp))
+                Text(label, fontSize = 10.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                    color = if (isSelected) TubeDeckAccentCyan else TubeDeckTextSecondary, softWrap = true)
+            }
+        } else Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Icon(
+                icon,
+                contentDescription = label,
+                tint = if (isSelected) TubeDeckAccentCyan else TubeDeckTextSecondary,
+                modifier = Modifier.size(24.dp)
+            )
+
+            Text(
+                text = label,
+                fontSize = 11.sp,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                color = if (isSelected) TubeDeckAccentCyan else TubeDeckTextSecondary,
+                maxLines = 2,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+/**
+ * Optional TV-first vertical navigation. This is a real navigation placement,
+ * not an overlay drawn across the playing video.
+ */
+/**
+ * Slim responsive navigation; short landscape phones show icons first and
+ * scroll rather than clipping the Settings entry below the display.
+ * A spacious TV rail keeps visible text labels and remote-sized targets.
+ */
+@Composable
+fun TubeDeckSideRail(
+    currentScreen: ActiveScreen,
+    activeDownloadCount: Int,
+    onNavigate: (ActiveScreen) -> Unit,
+    toolbarPlacement: String = "Auto",
+    onToolbarPlacementChange: (String) -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    val profile = LocalDeckThemeProfile.current
+    val destinations = listOf(
+        Triple(ActiveScreen.HOME, "Home", Icons.Default.Home),
+        Triple(ActiveScreen.MIXES, "Mixes", Icons.Default.Subscriptions),
+        Triple(ActiveScreen.DOWNLOADS, "Downloads", Icons.Default.FileDownload),
+        Triple(ActiveScreen.SETTINGS, "Settings", Icons.Default.Tune)
+    )
+    if (profile.name == "YouTube Desktop") {
+        DesktopNavigationRail(currentScreen, activeDownloadCount, onNavigate, toolbarPlacement, onToolbarPlacementChange, modifier)
+        return
+    }
+    BoxWithConstraints(
+        modifier = modifier.width(profile.navigationRailWidthDp.coerceIn(80, 118).dp)
+            .fillMaxHeight()
+            .background(TubeDeckSurface)
+            .border(1.dp, TubeDeckBorder)
+    ) {
+        val compact = maxHeight < 500.dp || profile.navigationRailWidthDp < 70 ||
+            !profile.showNavigationLabels
+        Column(
+            modifier = Modifier.fillMaxHeight()
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = if (compact) 4.dp else 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 9.dp)
+        ) {
+            Icon(
+                Icons.Default.SmartDisplay,
+                contentDescription = "MyTube",
+                modifier = Modifier.padding(bottom = if (compact) 2.dp else 10.dp)
+                    .size(if (compact) 23.dp else 28.dp),
+                tint = TubeDeckAccentCyan
+            )
+            ToolbarPlacementChooser(
+                selected = toolbarPlacement,
+                onSelected = onToolbarPlacementChange,
+                modifier = Modifier.size(46.dp)
+            )
+            destinations.forEach { (screen, label, icon) ->
+                val selected = currentScreen == screen || (screen == ActiveScreen.DOWNLOADS && currentScreen == ActiveScreen.OFFLINE_VAULT)
+                val itemShape = RoundedCornerShape(profile.cornerRadiusDp.dp)
+                Column(
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(horizontal = 5.dp)
+                        .clip(itemShape)
+                        .tvInputHighlight(itemShape)
+                        .background(
+                            if (selected) TubeDeckAccentCyan.copy(alpha = 0.17f)
+                            else Color.Transparent
+                        )
+                        .clickable { onNavigate(screen) }
+                        .padding(vertical = if (compact) 8.dp else 9.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    BadgedBox(badge = {
+                        if (screen == ActiveScreen.DOWNLOADS && activeDownloadCount > 0) {
+                            Badge { Text(activeDownloadCount.coerceAtMost(99).toString()) }
+                        }
+                    }) {
+                        Icon(icon, contentDescription = label,
+                            tint = if (selected) TubeDeckAccentCyan else TubeDeckTextSecondary,
+                            modifier = Modifier.size(if (compact) 25.dp else 28.dp))
+                    }
+                    if (!compact) {
+                        Text(
+                            label,
+                            color = if (selected) TubeDeckAccentCyan else TubeDeckTextSecondary,
+                            fontSize = if (profile.navigationRailWidthDp >= 90) 12.sp else 11.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            textAlign = TextAlign.Center,
+                            lineHeight = 12.sp,
+                            maxLines = 2
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Available in every theme regardless of which edge currently holds navigation. */
+@Composable
+private fun ToolbarPlacementChooser(
+    selected: String,
+    onSelected: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        IconButton(onClick = { expanded = true }, modifier = Modifier.fillMaxSize()) {
+            Icon(Icons.Default.OpenWith, contentDescription = "Move toolbar",
+                tint = TubeDeckActionText, modifier = Modifier.size(24.dp))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            listOf("Auto", "Top", "Bottom", "Left", "Right").forEach { item ->
+                DropdownMenuItem(
+                    text = { Text(item, fontSize = 14.sp,
+                        color = if (selected == item) TubeDeckActionText else TubeDeckTextPrimary) },
+                    onClick = {
+                        expanded = false
+                        onSelected(item)
+                    },
+                    leadingIcon = {
+                        Icon(if (selected == item) Icons.Default.Check else Icons.Default.OpenWith,
+                            contentDescription = null, modifier = Modifier.size(20.dp))
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DesktopNavigationRail(current: ActiveScreen, downloads: Int, navigate: (ActiveScreen) -> Unit,
+    placement: String, move: (String) -> Unit, modifier: Modifier) {
+    val config = androidx.compose.ui.platform.LocalConfiguration.current
+    var expanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val wide = DesktopLayoutPolicy.expandedRail(config.screenWidthDp, config.screenHeightDp, expanded)
+    val canExpand = DesktopLayoutPolicy.expandedRail(config.screenWidthDp, config.screenHeightDp, true)
+    val items = listOf(Triple(ActiveScreen.HOME, "Home", Icons.Default.Home),
+        Triple(ActiveScreen.MIXES, "Mixes", Icons.Default.Subscriptions),
+        Triple(ActiveScreen.DOWNLOADS, "Downloads", Icons.Default.FileDownload),
+        Triple(ActiveScreen.SETTINGS, "Settings", Icons.Default.Tune))
+    Column(modifier.width(if (wide) 188.dp else 66.dp).fillMaxHeight().background(TubeDeckBackground)
+        .verticalScroll(rememberScrollState()).padding(horizontal = 5.dp, vertical = 3.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        if (canExpand) IconButton(onClick = { expanded = !expanded }) { Icon(Icons.Default.Menu, if (wide) "Collapse navigation" else "Expand navigation", tint = TubeDeckTextPrimary) }
+        ToolbarPlacementChooser(placement, move, Modifier.size(44.dp))
+        items.forEach { (screen, label, icon) ->
+            val selected = current == screen || (screen == ActiveScreen.DOWNLOADS && current == ActiveScreen.OFFLINE_VAULT)
+            val shape = RoundedCornerShape(10.dp)
+            val item = Modifier.fillMaxWidth().clip(shape).tvInputHighlight(shape).background(if (selected) TubeDeckSurfaceVariant else Color.Transparent).clickable { navigate(screen) }.padding(vertical = 8.dp, horizontal = 4.dp)
+            @Composable fun NavIcon() { BadgedBox(badge = { if (screen == ActiveScreen.DOWNLOADS && downloads > 0) Badge { Text(downloads.coerceAtMost(99).toString()) } }) { Icon(icon, label, tint = TubeDeckTextPrimary, modifier = Modifier.size(23.dp)) } }
+            @Composable fun Label() { Text(label, color = TubeDeckTextPrimary, fontSize = if (wide) 14.sp else 10.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1) }
+            if (wide) Row(item, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { NavIcon(); Label() }
+            else Column(item, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) { NavIcon(); Label() }
+        }
+    }
+}
