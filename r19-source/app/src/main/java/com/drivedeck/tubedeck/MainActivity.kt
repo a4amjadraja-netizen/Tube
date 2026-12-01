@@ -1462,7 +1462,7 @@ class MainActivity : ComponentActivity() {
                             val animatedWidth by androidx.compose.animation.core.animateDpAsState(
                                 targetValue = if (compact) miniWidth else maxWidth,
                                 animationSpec = if (motion && !isPipMode) androidx.compose.animation.core.tween(220) else androidx.compose.animation.core.snap(), label = "mini-player width")
-                            Column(Modifier.then(if (compact) Modifier.align(miniAlignment).padding(6.dp).width(animatedWidth).clip(RoundedCornerShape(miniRadius)).background(MaterialTheme.colorScheme.surface) else Modifier.fillMaxSize())) {
+                            Column(Modifier.then(if (compact) Modifier.align(miniAlignment).padding(6.dp).width(animatedWidth.coerceAtMost(maxWidth)).clip(RoundedCornerShape(miniRadius)).background(MaterialTheme.colorScheme.surface) else Modifier.fillMaxSize())) {
                                 Box(if (compact) Modifier.fillMaxWidth().aspectRatio(16f / 9f) else Modifier.weight(1f).fillMaxWidth()) {
                                 playingMedia?.let { media ->
                                     key(media.id) {

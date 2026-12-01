@@ -1,6 +1,15 @@
 package com.drivedeck.tubedeck.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
+import androidx.compose.runtime.getValue
+import com.drivedeck.tubedeck.ui.theme.LocalDeckVisuals
+import com.drivedeck.tubedeck.ui.theme.LocalDeckThemeProfile
+import com.drivedeck.tubedeck.ui.theme.DeckSurfaceStyle
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -21,13 +30,16 @@ fun GlobalProgressBar(
     progress: Float,
     modifier: Modifier = Modifier
 ) {
+    val motion = LocalDeckVisuals.current.motion
+    val profile = LocalDeckThemeProfile.current
+    val animated by animateFloatAsState(progress.coerceIn(0f,1f), animationSpec = if(motion) tween(240) else snap(), label = "global progress")
     AnimatedVisibility(
         visible = isVisible,
-        enter = fadeIn(),
-        exit = fadeOut()
+        enter = if(motion) fadeIn() else EnterTransition.None,
+        exit = if(motion) fadeOut() else ExitTransition.None
     ) {
         val gradient = Brush.horizontalGradient(
-            colors = listOf(
+            colors = if (profile.surfaceStyle == DeckSurfaceStyle.PLAIN || profile.surfaceStyle == DeckSurfaceStyle.OLED || !motion) listOf(TubeDeckAccentCyan, TubeDeckAccentCyan) else listOf(
                 TubeDeckAccentCyan,
                 TubeDeckAccentMint,
                 TubeDeckAccentAmber,
@@ -42,7 +54,7 @@ fun GlobalProgressBar(
         ) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(fraction = progress.coerceIn(0.05f, 1f))
+                    .fillMaxWidth(fraction = animated.coerceIn(0.05f, 1f))
                     .height(3.5.dp)
                     .background(gradient)
             )

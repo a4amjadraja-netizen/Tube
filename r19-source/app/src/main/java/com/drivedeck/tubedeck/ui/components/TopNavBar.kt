@@ -67,10 +67,11 @@ fun TopNavBar(
         }.getOrDefault("")
     }
     var queryText by remember(currentUrl) { mutableStateOf(displayedQuery) }
-    Surface(modifier = modifier.fillMaxWidth(), color = TubeDeckSurface, tonalElevation = 8.dp) {
+    val profile = LocalDeckThemeProfile.current
+    Surface(modifier = modifier.fillMaxWidth(), color = TubeDeckSurface, tonalElevation = if (LocalDeckVisuals.current.performance == "Performance" || profile.surfaceStyle == DeckSurfaceStyle.OLED) 0.dp else 2.dp) {
         BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp)) {
             val inline = landscape && maxWidth >= 720.dp
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = profile.toolbarHeightDp.coerceIn(44,56).dp), verticalAlignment = Alignment.CenterVertically) {
                 if (landscape) IconButton(onClick = onHome) { Icon(Icons.Default.Home, "Home", tint = TubeDeckTextPrimary) }
                 IconButton(onClick = onBack, enabled = canGoBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = TubeDeckTextPrimary) }
                 if (!landscape || inline) IconButton(onClick = onForward, enabled = canGoForward) { Icon(Icons.AutoMirrored.Filled.ArrowForward, "Forward", tint = TubeDeckTextPrimary) }

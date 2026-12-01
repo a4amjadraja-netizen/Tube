@@ -2289,6 +2289,20 @@ fun NativeExoPlayer(
             )
             }
 
+            // Cover only initial preparation, never the active video or controls.
+            // No player recreation, extra decoder, or shared-state mutation.
+            var entryArtworkAllowed by remember(media.id) { mutableStateOf(true) }
+            LaunchedEffect(media.id) { delay(1600); entryArtworkAllowed = false }
+            AnimatedVisibility(
+                visible = entryArtworkAllowed && !firstFrameRendered && isPreparing && resolveError == null &&
+                    !inPictureInPicture && !carHeadUnit && !lowResourceMode && !ambientBlackout &&
+                    LocalDeckVisuals.current.motion && media.thumbnailUrl.isNotBlank(),
+                enter = EnterTransition.None, exit = fadeOut(animationSpec = androidx.compose.animation.core.tween(220)),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                AsyncImage(model = media.thumbnailUrl, contentDescription = null, contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize().background(Color.Black))
+            }
             if (gestureEnabled) {
                 Box(
                     Modifier.fillMaxSize()
@@ -5121,7 +5135,7 @@ private fun ThemeQueueCard(item: PlaylistItem, index: Int, current: Boolean, con
                 (controls.queue != QueueCardLayout.COMPACT && com.drivedeck.tubedeck.ui.theme.WatchSidebarPolicy.useArtwork(maxWidth.value, LocalDensity.current.fontScale))
             Column(Modifier.fillMaxWidth()) {
             if (stacked) {
-                Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
+                Box(Modifier.fillMaxWidth().aspectRatio(deckThumbnailRatio())) {
                     AsyncImage(model = item.thumbnailUrl, contentDescription = null, contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize().clip(shape))
                     Text(if (current) "Playing" else "${index + 1}", color = Color.White,
@@ -5134,7 +5148,7 @@ private fun ThemeQueueCard(item: PlaylistItem, index: Int, current: Boolean, con
                         fontSize = 11.sp, modifier = Modifier.padding(end = 6.dp))
                     if (controls.queue != QueueCardLayout.COMPACT) {
                         AsyncImage(model = item.thumbnailUrl, contentDescription = null, contentScale = ContentScale.Crop,
-                            modifier = Modifier.weight(.34f).aspectRatio(16f / 9f).clip(shape))
+                            modifier = Modifier.weight(.34f).aspectRatio(deckThumbnailRatio()).clip(shape))
                         Spacer(Modifier.width(6.dp))
                     }
                 }
@@ -5352,7 +5366,7 @@ private fun EpisodeVideoCard(
             .clickable(enabled = true, onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Box(modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
+        Box(modifier = Modifier.fillMaxWidth().aspectRatio(deckThumbnailRatio())) {
             AsyncImage(
                 model = episode.thumbnailUrl,
                 contentDescription = episode.title,
@@ -5426,7 +5440,7 @@ private fun RelatedVideoCard(
             .clickable(enabled = true, onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Box(modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(LocalDeckThemeProfile.current.cornerRadiusDp.dp)).background(TubeDeckSurfaceVariant)) {
+        Box(modifier = Modifier.fillMaxWidth().aspectRatio(deckThumbnailRatio()).clip(RoundedCornerShape(LocalDeckThemeProfile.current.cornerRadiusDp.dp)).background(TubeDeckSurfaceVariant)) {
             val imageModifier = Modifier.fillMaxSize().clip(RoundedCornerShape(LocalDeckThemeProfile.current.cornerRadiusDp.dp))
             if (previewReady && animatedUrl != null) {
                 SubcomposeAsyncImage(
@@ -5511,7 +5525,7 @@ private fun RelatedVideoRow(
             .clickable(enabled = true, onClick = onClick),
         verticalAlignment = Alignment.Top
     ) {
-        Box(modifier = Modifier.width(thumbnailWidth).aspectRatio(16f / 9f).clip(RoundedCornerShape(LocalDeckThemeProfile.current.cornerRadiusDp.dp)).background(TubeDeckSurfaceVariant)) {
+        Box(modifier = Modifier.width(thumbnailWidth).aspectRatio(deckThumbnailRatio()).clip(RoundedCornerShape(LocalDeckThemeProfile.current.cornerRadiusDp.dp)).background(TubeDeckSurfaceVariant)) {
             AsyncImage(
                 model = video.thumbnailUrl.ifBlank { "https://i.ytimg.com/vi/${video.videoId}/hqdefault.jpg" },
                 contentDescription = video.title,

@@ -397,6 +397,8 @@ fun SettingsScreen(
                         Text("LIVE PREVIEW", color = TubeDeckActionText, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Text(studioProfile.displayName, color = TubeDeckTextPrimary, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                         val preview = studioProfile.copy(accentArgb = themeAccentArgb, backgroundArgb = TubeDeckBackground.toArgb().toLong() and 0xFFFFFFFFL, textArgb = TubeDeckTextPrimary.toArgb().toLong() and 0xFFFFFFFFL)
+                        StudioSampleCard(preview, themeThumbnailRatio)
+                        Spacer(Modifier.height(8.dp))
                         if (studioProfile.surfaceStyle == DeckSurfaceStyle.AURORA) {
                             AuroraAtmosphere(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).padding(6.dp)) { ThemeLayoutPreview(preview, expanded = true) }
                         } else ThemeLayoutPreview(preview, expanded = true)
@@ -1028,6 +1030,38 @@ fun SettingsScreen(
 
 
 /** Original miniature layout previews; no third-party app artwork copied. */
+@Composable
+private fun StudioSampleCard(profile: DeckThemeProfile, ratio: String) {
+    val bg = Color(profile.backgroundArgb.toInt())
+    val accent = Color(profile.accentArgb.toInt())
+    val text = bestReadableText(bg)
+    val shape = RoundedCornerShape(profile.cornerRadiusDp.dp)
+    Surface(shape = shape, color = bg) {
+        Column(Modifier.fillMaxWidth().padding(profile.contentGapDp.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.SmartDisplay, null, tint = accent, modifier = Modifier.size(22.dp))
+                Text(" MyTube", color = text, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Icon(Icons.Default.Search, "Example search", tint = text, modifier = Modifier.size(20.dp))
+            }
+            Box(Modifier.fillMaxWidth().heightIn(max = 180.dp).aspectRatio(DeckVisualPolicy.thumbnailRatio(ratio)).clip(shape)
+                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(accent.copy(alpha=.85f), Color(0xFF243C58), Color(0xFF14232E)))),
+                contentAlignment = Alignment.Center) {
+                Icon(Icons.Default.PlayArrow, null, tint = Color.White, modifier = Modifier.size(38.dp))
+                Text("12:34", color = Color.White, fontSize = 11.sp, modifier = Modifier.align(Alignment.BottomEnd)
+                    .padding(6.dp).background(Color.Black.copy(alpha=.8f),RoundedCornerShape(4.dp)).padding(4.dp))
+            }
+            Text("Discover a new perspective", color = text, fontFamily = profile.fontFamily,
+                fontSize = DeckVisualPolicy.titleSize(profile).sp, fontWeight = FontWeight.SemiBold, softWrap = true)
+            Text("Sample video · Preview only", color = text.copy(alpha=.75f), fontSize = 12.sp)
+            Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.SpaceEvenly) {
+                Icon(Icons.Default.Home,null,tint=accent)
+                Icon(Icons.Default.FileDownload,null,tint=text)
+                Icon(Icons.Default.Settings,null,tint=text)
+            }
+        }
+    }
+}
+
 @Composable
 private fun ThemeLayoutPreview(preset: DeckThemeProfile, expanded: Boolean = false) {
     val accent = Color(preset.accentArgb.toInt())

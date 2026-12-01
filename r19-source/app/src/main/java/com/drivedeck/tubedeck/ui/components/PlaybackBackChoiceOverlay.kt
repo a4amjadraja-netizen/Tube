@@ -2,6 +2,11 @@ package com.drivedeck.tubedeck.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
+import com.drivedeck.tubedeck.ui.theme.LocalDeckVisuals
+import com.drivedeck.tubedeck.ui.theme.LocalDeckThemeProfile
+import com.drivedeck.tubedeck.ui.theme.TubeDeckSurface
+import com.drivedeck.tubedeck.ui.theme.TubeDeckTextPrimary
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -59,7 +64,7 @@ fun PlaybackBackChoiceOverlay(
     }
     val alpha by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
-        animationSpec = tween(durationMillis = 280),
+        animationSpec = if (LocalDeckVisuals.current.motion) tween(durationMillis = 280) else snap(),
         label = "playback_choice_alpha"
     )
 
@@ -79,8 +84,9 @@ fun PlaybackBackChoiceOverlay(
             .navigationBarsPadding()
             .imePadding()
             .padding(start = 10.dp, end = 10.dp, bottom = 12.dp),
-        shape = RoundedCornerShape(18.dp),
-        color = Color.Black.copy(alpha = 0.92f),
+        shape = RoundedCornerShape(LocalDeckThemeProfile.current.cornerRadiusDp.coerceAtLeast(4).dp),
+        color = TubeDeckSurface,
+        contentColor = TubeDeckTextPrimary,
         tonalElevation = 6.dp
     ) {
         Row(

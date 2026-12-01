@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -481,7 +482,10 @@ fun BrowserScreen(
         appliedNavigationGeneration.intValue = navigationGeneration
     }
 
-    Box(modifier = modifier.fillMaxSize().background(TubeDeckBackground)) {
+    val browserBackground = TubeDeckBackground.toArgb()
+    // Theme host chrome only. Do not reload or inject CSS into third-party video controls.
+    LaunchedEffect(persistentWebView, browserBackground) { persistentWebView.setBackgroundColor(browserBackground) }
+    Box(modifier = modifier.fillMaxSize().deckBackdrop()) {
         AndroidView(
             factory = { persistentWebView },
             modifier = Modifier.fillMaxSize().navigationBarsPadding().testTag("tubedeck_webview"),

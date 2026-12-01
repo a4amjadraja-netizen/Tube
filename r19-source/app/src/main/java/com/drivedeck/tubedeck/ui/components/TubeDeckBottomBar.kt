@@ -19,6 +19,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -207,12 +209,14 @@ private fun DeckNavItem(
 ) {
     val profile = LocalDeckThemeProfile.current
     val shape = RoundedCornerShape(profile.cornerRadiusDp.dp)
+    val haptic = LocalHapticFeedback.current
+    val feedback = LocalDeckVisuals.current.haptics
     Box(
         modifier = modifier
             .clip(shape)
             .tvInputHighlight(shape)
             .background(if (isSelected && profile.name != "YouTube Classic") TubeDeckAccentCyan.copy(alpha = .12f) else Color.Transparent)
-            .clickable { onClick() }
+            .clickable { if(feedback && !isSelected) haptic.performHapticFeedback(HapticFeedbackType.LongPress); onClick() }
             .heightIn(min = if (inline) 44.dp else 54.dp)
             .padding(vertical = 5.dp)
             .testTag(testTag),

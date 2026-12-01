@@ -59,8 +59,8 @@ private fun OfflineHomeTile(media: OfflineMedia, onPlay: () -> Unit, modifier: M
     val shape = RoundedCornerShape(profile.cornerRadiusDp.dp)
     Surface(modifier.clip(shape).tvInputHighlight(shape).clickable(onClick = onPlay), shape = shape, color = TubeDeckSurfaceVariant) {
         Column(Modifier.padding(5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            OfflineThumbnail(media, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(shape))
-            Text(media.title, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 20.sp, color = TubeDeckTextPrimary,
+            OfflineThumbnail(media, Modifier.fillMaxWidth().aspectRatio(deckThumbnailRatio()).clip(shape))
+            Text(media.title, fontWeight = FontWeight.Medium, fontSize = DeckVisualPolicy.titleSize(profile).sp, lineHeight = (DeckVisualPolicy.titleSize(profile)+6).sp, color = TubeDeckTextPrimary,
                 softWrap = true)
             Text(if (media.autoSaved) "Auto-saved" else "Downloaded", fontSize = 12.sp, color = TubeDeckTextSecondary)
         }
