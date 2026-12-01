@@ -79,6 +79,7 @@ import com.drivedeck.tubedeck.ui.theme.TubeDeckBackground
 import com.drivedeck.tubedeck.ui.theme.TubeDeckTheme
 import com.drivedeck.tubedeck.ui.theme.LocalDeckThemeProfile
 import com.drivedeck.tubedeck.ui.theme.DeckNavigationPlacement
+import com.drivedeck.tubedeck.ui.theme.standardWorkspaceEntry
 import java.net.URLEncoder
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -1233,6 +1234,7 @@ class MainActivity : ComponentActivity() {
                                 )
                         }
                         screenStateHolder.SaveableStateProvider(currentScreen.name) {
+                        Box(Modifier.fillMaxSize().standardWorkspaceEntry(currentScreen.name,playingMedia==null && !isPipMode && currentScreen !in setOf(ActiveScreen.BROWSER,ActiveScreen.PLAYER))) {
                         when (currentScreen) {
                             ActiveScreen.HOME, ActiveScreen.MIXES -> {
                                 DriveDeckScreen(
@@ -1453,6 +1455,7 @@ class MainActivity : ComponentActivity() {
                             }
 
                             ActiveScreen.PLAYER -> Unit
+                        }
                         }
                         }
                         if (playingMedia != null) {

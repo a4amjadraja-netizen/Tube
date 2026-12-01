@@ -101,7 +101,7 @@ class BlackoutInstrumentation : Instrumentation() {
 
     private fun verifyThemeMatrix() {
         val names = listOf("YouTube Classic", "YouTube Desktop", "SmartTube TV", "Cinema", "Glass Midnight",
-            "AMOLED Infinity", "Material Expressive", "DriveDeck Automotive Pro", "NOVA-Lite", "NOVA-Balanced", "NOVA-Premium", "NOVA-Custom")
+            "AMOLED Infinity", "Material Expressive", "DriveDeck Automotive Pro", "Netflix Spotlight", "Plex Library", "Kodi Media Hub", "Apple TV Showcase", "VLC Minimal", "Spotify Discovery", "NOVA-Lite", "NOVA-Balanced", "NOVA-Premium", "NOVA-Custom")
         val original = repository.settings.value
         val output = File(checkNotNull(targetContext.getExternalFilesDir(null)), "r19-visual").apply { mkdirs() }
         val monitor = addMonitor(MainActivity::class.java.name, null, false)

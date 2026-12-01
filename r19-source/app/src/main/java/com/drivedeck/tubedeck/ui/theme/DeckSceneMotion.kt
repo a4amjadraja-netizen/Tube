@@ -130,3 +130,36 @@ fun DeckSceneOverlays(scene: DeckSceneMotion?) {
                 .graphicsLayer { alpha = if(t>.75f) (1f-t)*4f else 1f })
     }
 }
+
+
+/** Animate non-playing workspaces only. No retained second screen, decoder or WebView. */
+@Composable
+fun Modifier.standardWorkspaceEntry(key: String, enabled: Boolean): Modifier {
+    val profile=LocalDeckThemeProfile.current
+    val identity=StandardIdentities.of(profile.name)
+    val motion=enabled && profile.name!="NOVA" && LocalDeckVisuals.current.motion && identity.duration>0
+    val progress=remember(key,profile.name,motion){Animatable(if(motion)0f else 1f)}
+    LaunchedEffect(key,profile.name,motion) {
+        if(motion)progress.animateTo(1f,if(identity.motion==StandardMotion.SPRING)spring(dampingRatio=.85f,stiffness=400f) else tween(identity.duration))
+    }
+    if(!motion)return this
+    return graphicsLayer {
+        val t=(1f-progress.value).coerceIn(0f,1f)
+        alpha=1f-.40f*t
+        when(identity.motion) {
+            StandardMotion.SLIDE->translationX=size.width*.08f*t
+            StandardMotion.FOCUS->{scaleX=.96f+.04f*(1f-t);scaleY=scaleX}
+            StandardMotion.ZOOM->{scaleX=1f+.05f*t;scaleY=scaleX}
+            StandardMotion.SHELF->translationY=size.height*.08f*t
+            StandardMotion.WIPE->translationX=-size.width*.10f*t
+            StandardMotion.FLOAT->translationY=-size.height*.035f*t
+            StandardMotion.SWEEP->translationX=size.width*.12f*t
+            StandardMotion.PAGE->{rotationZ=1.2f*t;translationX=size.width*.06f*t}
+            StandardMotion.DRIFT->{scaleX=1f-.035f*t;scaleY=scaleX;translationY=size.height*.025f*t}
+            StandardMotion.SPRING->{scaleX=1f-.055f*t;scaleY=scaleX}
+            StandardMotion.DIM->alpha=1f-.24f*t
+            StandardMotion.SNAP->alpha=1f-.16f*t
+            else->Unit
+        }
+    }
+}
