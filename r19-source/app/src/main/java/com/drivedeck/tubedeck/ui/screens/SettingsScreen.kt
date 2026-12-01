@@ -346,7 +346,7 @@ fun SettingsScreen(
                     Text("Settings", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TubeDeckTextPrimary)
                 }
                 IconButton(onClick = onClose) {
-                    Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.Gray)
+                    Icon(Icons.Default.Close, contentDescription = "Close", tint = TubeDeckTextSecondary)
                 }
             }
         }

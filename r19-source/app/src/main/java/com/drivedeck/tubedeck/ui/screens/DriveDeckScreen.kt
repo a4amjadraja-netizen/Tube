@@ -1764,7 +1764,7 @@ private fun VideoTileCard(
 
 @Composable
 private fun VideoThumbnail(video: HomeVideo, modifier: Modifier) {
-    Box(modifier) {
+    Box(modifier.deckArtworkSource(video.thumbnailUrl)) {
         AsyncImage(
             model = video.thumbnailUrl,
             contentDescription = video.title,

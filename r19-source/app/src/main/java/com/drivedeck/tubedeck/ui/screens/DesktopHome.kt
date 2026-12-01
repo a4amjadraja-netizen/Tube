@@ -210,7 +210,7 @@ private fun DesktopVideoCard(video: HomeVideo, horizontal: Boolean, edgeToEdge: 
     val context = androidx.compose.ui.platform.LocalContext.current
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     @Composable fun Thumbnail(modifier: Modifier) {
-        Box(modifier.aspectRatio(deckThumbnailRatio()).clip(shape).background(TubeDeckSurfaceVariant)) {
+        Box(modifier.aspectRatio(deckThumbnailRatio()).clip(shape).background(TubeDeckSurfaceVariant).deckArtworkSource(video.thumbnailUrl)) {
             AsyncImage(model = video.thumbnailUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             if (video.durationText.isNotBlank()) Text(video.durationText, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.align(Alignment.BottomEnd).padding(5.dp).clip(RoundedCornerShape(4.dp)).background(Color.Black.copy(alpha = .8f)).padding(horizontal = 4.dp, vertical = 2.dp))
         }

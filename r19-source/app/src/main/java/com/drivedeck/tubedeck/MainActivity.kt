@@ -206,6 +206,8 @@ class MainActivity : ComponentActivity() {
             val nativePipSessionId by NativePipSessionBridge.activeSessionId.collectAsStateWithLifecycle()
             var previewAppearance by remember { mutableStateOf<TubeDeckSettings?>(null) }
             val activeAppearance = previewAppearance ?: settings
+            val sceneMotion = remember { com.drivedeck.tubedeck.ui.theme.DeckSceneMotion() }
+            val sceneView = androidx.compose.ui.platform.LocalView.current
             TubeDeckTheme(
                 fontScale = activeAppearance.fontScale,
                 accentArgb = activeAppearance.themeAccentArgb,
@@ -216,7 +218,8 @@ class MainActivity : ComponentActivity() {
                 themeRadiusDp = activeAppearance.themeRadiusDp, performance = activeAppearance.themePerformance,
                 motion = activeAppearance.themeMotionEnabled, ambient = activeAppearance.themeAmbientEnabled,
                 thumbnailRatio = activeAppearance.themeThumbnailRatio, sidebar = activeAppearance.themeSidebar, haptics = activeAppearance.themeHaptics,
-                lowResource = activeAppearance.lowResourceMode, car = activeAppearance.xyAutoCompatibilityMode
+                lowResource = activeAppearance.lowResourceMode, car = activeAppearance.xyAutoCompatibilityMode,
+                sceneMotion = sceneMotion
             ) {
                 val googleSession = remember { GoogleAccountSession.get(applicationContext) }
                 val googleAccount by googleSession.account.collectAsStateWithLifecycle()
@@ -585,6 +588,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 fun openEmbedded(media: OfflineMedia) {
+                    sceneMotion.begin(media.thumbnailUrl, settings.themeMotionEnabled && !settings.lowResourceMode && !settings.xyAutoCompatibilityMode && settings.themePerformance != "Performance")
                     PlaybackSessionRegistry.stopForWeb()
                     pauseBrowserMediaForSwitch()
                     val previous = BackgroundAudioController.takeSnapshotAndStop(applicationContext)
@@ -1400,6 +1404,7 @@ class MainActivity : ComponentActivity() {
                                     onGoogleAccountClick = onGoogleAccountClick,
                                     onPreviewSettings = { previewAppearance = it },
                                     onSaveSettings = {
+                                        if (playingMedia == null && settings.themeMotionEnabled && !settings.lowResourceMode && !settings.xyAutoCompatibilityMode && settings.themePerformance != "Performance" && (it.appearancePreset != settings.appearancePreset || it.themeAppearanceMode != settings.themeAppearanceMode)) sceneMotion.capture(sceneView)
                                         // Auto-saving multiple controls must not erase a pending
                                         // desktop/home navigation preference changed moments ago.
                                         if (it.desktopYoutubeUiEnabled != settings.desktopYoutubeUiEnabled ||

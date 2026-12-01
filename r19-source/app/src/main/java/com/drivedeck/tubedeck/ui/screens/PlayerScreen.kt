@@ -2254,7 +2254,7 @@ fun NativeExoPlayer(
                 split -> Modifier.width(playerWidth).height((maxHeight - desktopInfoHeight).coerceAtLeast(0.dp)).align(if (playlistOnLeft) Alignment.TopEnd else Alignment.TopStart)
                 stacked -> Modifier.fillMaxWidth().height(portraitPlayerHeight).align(Alignment.TopStart)
                 else -> Modifier.fillMaxSize()
-            }).background(Color.Black).then(tvRemoteKeys)
+            }).background(Color.Black).deckArtworkDestination(media.thumbnailUrl).then(tvRemoteKeys)
         ) {
             key(carHeadUnit) {
             AndroidView(
@@ -5348,8 +5348,8 @@ private fun BlackoutEyeButton(onClick: () -> Unit, modifier: Modifier = Modifier
 @Composable
 private fun SidebarVideoTitle(title: String, color: Color = TubeDeckTextPrimary, current: Boolean = false) {
     Text(title.ifBlank { "YouTube video" }, modifier = Modifier.fillMaxWidth(), color = color,
-        fontFamily = FontFamily.SansSerif, fontWeight = if (current) FontWeight.SemiBold else FontWeight.Medium,
-        fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.sp, softWrap = true,
+        fontFamily = LocalDeckThemeProfile.current.fontFamily, fontWeight = if (current) FontWeight.SemiBold else FontWeight.Medium,
+        fontSize = (DeckVisualPolicy.titleSize(LocalDeckThemeProfile.current)-1).sp, lineHeight = (DeckVisualPolicy.titleSize(LocalDeckThemeProfile.current)+5).sp, letterSpacing = 0.sp, softWrap = true,
         maxLines = Int.MAX_VALUE, overflow = TextOverflow.Clip)
 }
 

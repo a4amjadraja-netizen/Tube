@@ -49,6 +49,7 @@ fun TubeDeckTheme(
     performance: String = "Auto", motion: Boolean = true, ambient: Boolean = true,
     lowResource: Boolean = false, car: Boolean = false,
     thumbnailRatio: String = "Theme", sidebar: String = "Remember", haptics: Boolean = true,
+    sceneMotion: DeckSceneMotion? = null,
     content: @Composable () -> Unit
 ) {
     val profile = DeckVisualPolicy.profile(DeckThemeCatalog.get(appearancePreset), themeDensity, themeRadiusDp)
@@ -172,6 +173,7 @@ fun TubeDeckTheme(
     CompositionLocalProvider(
         LocalDeckThemeProfile provides profile,
         LocalDeckVisuals provides visuals,
+        LocalDeckSceneMotion provides sceneMotion,
         LocalDensity provides Density(
             density = baseDensity.density,
             fontScale = baseDensity.fontScale * boundedFontScale
@@ -181,7 +183,7 @@ fun TubeDeckTheme(
             ProvideTextStyle(typography.bodyMedium) {
                 // Keep the original content composition alive: animate the palette layer, not the player.
                 val tint by animateColorAsState(background, animationSpec = if (visuals.motion) tween(240) else snap(), label = "theme background")
-                Box(Modifier.fillMaxSize().background(tint)) { content() }
+                Box(Modifier.fillMaxSize().background(tint)) { content(); DeckSceneOverlays(sceneMotion) }
             }
         }
     }

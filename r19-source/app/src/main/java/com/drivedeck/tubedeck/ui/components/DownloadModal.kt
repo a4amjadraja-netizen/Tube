@@ -160,9 +160,11 @@ fun DownloadModal(
     }
 
     Dialog(onDismissRequest = onDismiss) {
+        DeckDialogGlass()
+        val dialogShape = RoundedCornerShape(LocalDeckThemeProfile.current.cornerRadiusDp.coerceIn(8,24).dp)
         Surface(
-            modifier = Modifier.fillMaxWidth().wrapContentHeight().clip(RoundedCornerShape(24.dp)).border(2.dp, TubeDeckAccentCyan, RoundedCornerShape(24.dp)),
-            color = TubeDeckSurface, contentColor = TubeDeckTextPrimary
+            modifier = Modifier.fillMaxWidth().wrapContentHeight().clip(dialogShape).border(1.dp, TubeDeckBorder, dialogShape),
+            shape = dialogShape, color = TubeDeckSurface, contentColor = TubeDeckTextPrimary
         ) {
             Column(modifier = Modifier.padding(20.dp).fillMaxWidth().verticalScroll(rememberScrollState())) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
