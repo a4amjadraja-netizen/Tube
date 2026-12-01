@@ -152,7 +152,13 @@ data class TubeDeckSettings(
     val fontScale: Float = 1.10f,
     val themeAccentArgb: Long = 0xFF00D2FFL,
     val themeBackgroundArgb: Long = 0xFF080B11L,
-    val themeTextArgb: Long = 0xFFFFFFFFL
+    val themeTextArgb: Long = 0xFFFFFFFFL,
+    val themeAppearanceMode: String = "Preset",
+    val themeDensity: String = "Theme",
+    val themeRadiusDp: Int = -1,
+    val themePerformance: String = "Auto",
+    val themeMotionEnabled: Boolean = true,
+    val themeAmbientEnabled: Boolean = true
 )
 
 

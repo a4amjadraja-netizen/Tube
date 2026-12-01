@@ -20,13 +20,17 @@ internal object TubeDeckRuntimeStyle {
     var textPrimary: Color by mutableStateOf(DefaultText)
         private set
 
+    var surfaceStyle: DeckSurfaceStyle by mutableStateOf(DeckSurfaceStyle.PLAIN)
+        private set
     fun apply(
         backgroundArgb: Long,
         accentArgb: Long,
-        textArgb: Long
+        textArgb: Long,
+        surfaceStyle: DeckSurfaceStyle = DeckSurfaceStyle.PLAIN
     ) {
         background = Color(backgroundArgb.toInt())
         accent = Color(accentArgb.toInt())
+        this.surfaceStyle = surfaceStyle
         val requested = Color(textArgb.toInt())
         // A theme may inherit old text settings from a light/dark preset.
         // Never allow title/body text to become illegible against the actual
@@ -43,6 +47,7 @@ internal object TubeDeckRuntimeStyle {
         background = DefaultBackground
         accent = DefaultAccent
         textPrimary = DefaultText
+        surfaceStyle = DeckSurfaceStyle.PLAIN
     }
 }
 
@@ -92,9 +97,21 @@ private fun mix(a: Color, b: Color, ratio: Float): Color {
 }
 
 val TubeDeckBackground: Color get() = TubeDeckRuntimeStyle.background
-val TubeDeckSurface: Color get() = surfaceShift(TubeDeckBackground, 0.035f, 0.025f)
-val TubeDeckSurfaceVariant: Color get() = surfaceShift(TubeDeckBackground, 0.060f, 0.055f)
-val TubeDeckSurfaceHighlight: Color get() = surfaceShift(TubeDeckBackground, 0.085f, 0.085f)
+private fun themedSurface(dark: Float, light: Float, level: Float): Color {
+    val background = TubeDeckBackground
+    val base = surfaceShift(background, dark, light)
+    return when (TubeDeckRuntimeStyle.surfaceStyle) {
+        DeckSurfaceStyle.OLED -> if (background == Color.Black) mix(Color.Black, Color.White, level * .035f) else base
+        DeckSurfaceStyle.AURORA -> mix(base, TubeDeckRuntimeStyle.accent, level * .045f)
+        DeckSurfaceStyle.EXPRESSIVE -> mix(base, TubeDeckRuntimeStyle.accent, level * .035f)
+        DeckSurfaceStyle.AUTOMOTIVE -> mix(base, Color(0xFF23445E), level * .04f)
+        DeckSurfaceStyle.CINEMATIC -> mix(base, TubeDeckRuntimeStyle.accent, level * .022f)
+        else -> base
+    }
+}
+val TubeDeckSurface: Color get() = themedSurface(0.035f, 0.025f, 1f)
+val TubeDeckSurfaceVariant: Color get() = themedSurface(0.060f, 0.055f, 2f)
+val TubeDeckSurfaceHighlight: Color get() = themedSurface(0.085f, 0.085f, 3f)
 val TubeDeckBorder: Color get() = surfaceShift(TubeDeckBackground, 0.14f, 0.13f)
 
 val TubeDeckAccentCyan: Color get() = TubeDeckRuntimeStyle.accent

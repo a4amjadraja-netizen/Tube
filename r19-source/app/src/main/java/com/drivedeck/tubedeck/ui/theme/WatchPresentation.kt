@@ -19,6 +19,9 @@ object ThemeWatchPolicy {
         "VLC Minimal" -> ThemeWatchControls(RecommendationLayout.ROWS, QueueCardLayout.COMPACT, true, 2, 100)
         "Spotify Discovery" -> ThemeWatchControls(RecommendationLayout.ROWS, QueueCardLayout.COMPACT, true, 9, 112)
         "Cinema" -> ThemeWatchControls(RecommendationLayout.SPOTLIGHT, QueueCardLayout.ARTWORK, false, 8, 150)
+        "AMOLED Infinity" -> ThemeWatchControls(RecommendationLayout.ROWS, QueueCardLayout.COMPACT, true, 10, 118)
+        "Material Expressive" -> ThemeWatchControls(RecommendationLayout.GRID, QueueCardLayout.ARTWORK, true, 24, 156)
+        "DriveDeck Automotive Pro" -> ThemeWatchControls(RecommendationLayout.ROWS, QueueCardLayout.NUMBERED, true, 12, 180)
         else -> ThemeWatchControls(RecommendationLayout.GRID, QueueCardLayout.NUMBERED, true, 14, 130)
     }
     fun sections(hasPlaylist: Boolean, episodes: Boolean, related: Boolean): List<WatchSection> =
@@ -46,6 +49,9 @@ object WatchPresentations {
         "VLC Minimal" -> WatchPresentation("Playlist", .30f, WatchCardStyle.COMPACT, 16f/9f, 4, 72)
         "Spotify Discovery" -> WatchPresentation("Queue / Discover", .33f, WatchCardStyle.COMPACT, 16f/11f, 9, 88)
         "Cinema" -> WatchPresentation("Coming up", .28f, WatchCardStyle.ARTWORK, 16f/9f, 13, 144)
+        "AMOLED Infinity" -> WatchPresentation("Your library", .30f, WatchCardStyle.COMPACT, 16f/9f, 6, 112)
+        "Material Expressive" -> WatchPresentation("Discover next", .35f, WatchCardStyle.ARTWORK, 16f/9f, 14, 150)
+        "DriveDeck Automotive Pro" -> WatchPresentation("Up next", .34f, WatchCardStyle.ROW, 16f/9f, 6, 140)
         else -> WatchPresentation("Up next", .35f, WatchCardStyle.ROW, 16f/13f, 8, 120)
     }
     // All dimensions are measured after safeDrawing insets. Preserve a usable queue and player.

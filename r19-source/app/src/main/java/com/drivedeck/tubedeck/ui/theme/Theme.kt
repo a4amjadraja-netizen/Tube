@@ -1,6 +1,9 @@
 package com.drivedeck.tubedeck.ui.theme
 
 import android.app.Activity
+import androidx.compose.foundation.isSystemInDarkTheme
+import android.app.ActivityManager
+import android.content.Context
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -32,9 +35,22 @@ fun TubeDeckTheme(
     backgroundArgb: Long = 0xFF080B11L,
     textArgb: Long = 0xFFFFFFFFL,
     appearancePreset: String = "Glass Midnight",
+    appearanceMode: String = "Preset", themeDensity: String = "Theme", themeRadiusDp: Int = -1,
+    performance: String = "Auto", motion: Boolean = true, ambient: Boolean = true,
+    lowResource: Boolean = false, car: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val profile = DeckThemeCatalog.get(appearancePreset)
+    val profile = DeckVisualPolicy.profile(DeckThemeCatalog.get(appearancePreset), themeDensity, themeRadiusDp)
+    val context = LocalContext.current
+    val systemDark = isSystemInDarkTheme()
+    val lowRam = (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true
+    val visuals = DeckVisualPolicy.visuals(performance, lowRam, car || profile.surfaceStyle == DeckSurfaceStyle.AUTOMOTIVE, lowResource, motion, ambient)
+    val forcedDark = when (appearanceMode) { "System" -> systemDark; "Dark" -> true; "Light" -> false; else -> null }
+    val selectedBg = when (forcedDark) {
+        true -> if (profile.surfaceStyle == DeckSurfaceStyle.OLED) 0xFF000000L else if (Color(profile.backgroundArgb.toInt()).luminance() < .5f) profile.backgroundArgb else if (profile.name.startsWith("YouTube")) 0xFF0F0F0FL else 0xFF151321L
+        false -> if (Color(profile.backgroundArgb.toInt()).luminance() >= .5f) profile.backgroundArgb else if (profile.name.startsWith("YouTube")) 0xFFFFFFFFL else 0xFFF7F6FBL
+        null -> backgroundArgb
+    }
     // Living-room displays need readable text at a distance; leave phones/cars alone.
     val tvInputMode = isTvLikeNavigationDevice(LocalContext.current)
     val desktopReadableScale = if (profile.name == "YouTube Desktop") 0.96f else 1.0f
@@ -42,9 +58,10 @@ fun TubeDeckTheme(
         (if (tvInputMode) 1.18f else 1.0f) * desktopReadableScale)
         .coerceAtMost(1.60f)
     TubeDeckRuntimeStyle.apply(
-        backgroundArgb = backgroundArgb,
+        backgroundArgb = selectedBg,
         accentArgb = accentArgb,
-        textArgb = textArgb
+        textArgb = if (forcedDark == null) textArgb else if (forcedDark) 0xFFF4F4F4L else 0xFF171717L,
+        surfaceStyle = profile.surfaceStyle
     )
 
     val background = TubeDeckBackground
@@ -125,7 +142,7 @@ fun TubeDeckTheme(
         titleLarge = TextStyle(fontFamily = family, fontSize = (23 * typeRatio).sp, fontWeight = FontWeight.Bold),
         titleMedium = TextStyle(fontFamily = family, fontSize = (18 * typeRatio).sp, fontWeight = FontWeight.SemiBold),
         bodyLarge = TextStyle(fontFamily = family, fontSize = (17 * typeRatio).sp),
-        bodyMedium = TextStyle(fontFamily = family, fontSize = (16 * typeRatio).sp),
+        bodyMedium = TextStyle(fontFamily = family, fontSize = (15 * typeRatio).sp, lineHeight = (21 * typeRatio).sp),
         bodySmall = TextStyle(fontFamily = family, fontSize = (14 * typeRatio).sp),
         labelMedium = TextStyle(fontFamily = family, fontSize = (14 * typeRatio).sp, fontWeight = FontWeight.SemiBold)
     )
@@ -139,13 +156,14 @@ fun TubeDeckTheme(
     )
     CompositionLocalProvider(
         LocalDeckThemeProfile provides profile,
+        LocalDeckVisuals provides visuals,
         LocalDensity provides Density(
             density = baseDensity.density,
             fontScale = baseDensity.fontScale * boundedFontScale
         )
     ) {
         MaterialTheme(colorScheme = scheme, typography = typography, shapes = shapes) {
-            ProvideTextStyle(TextStyle(fontFamily = family)) { content() }
+            ProvideTextStyle(typography.bodyMedium) { content() }
         }
     }
 }

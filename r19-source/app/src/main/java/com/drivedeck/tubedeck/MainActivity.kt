@@ -211,7 +211,11 @@ class MainActivity : ComponentActivity() {
                 accentArgb = activeAppearance.themeAccentArgb,
                 backgroundArgb = activeAppearance.themeBackgroundArgb,
                 textArgb = activeAppearance.themeTextArgb,
-                appearancePreset = activeAppearance.appearancePreset
+                appearancePreset = activeAppearance.appearancePreset,
+                appearanceMode = activeAppearance.themeAppearanceMode, themeDensity = activeAppearance.themeDensity,
+                themeRadiusDp = activeAppearance.themeRadiusDp, performance = activeAppearance.themePerformance,
+                motion = activeAppearance.themeMotionEnabled, ambient = activeAppearance.themeAmbientEnabled,
+                lowResource = activeAppearance.lowResourceMode, car = activeAppearance.xyAutoCompatibilityMode
             ) {
                 val googleSession = remember { GoogleAccountSession.get(applicationContext) }
                 val googleAccount by googleSession.account.collectAsStateWithLifecycle()
@@ -941,9 +945,7 @@ class MainActivity : ComponentActivity() {
                     "Left", "Right" -> DeckNavigationPlacement.SIDE
                     else -> if (activeDeckProfile.name == "YouTube Desktop") {
                         if (com.drivedeck.tubedeck.ui.theme.DesktopLayoutPolicy.showRail(LocalConfiguration.current.screenWidthDp, LocalConfiguration.current.screenHeightDp)) DeckNavigationPlacement.SIDE else DeckNavigationPlacement.BOTTOM
-                    } else if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE &&
-                        LocalConfiguration.current.screenHeightDp < 440)
-                        DeckNavigationPlacement.SIDE else activeDeckProfile.navigationPlacement
+                    } else com.drivedeck.tubedeck.ui.theme.DeckVisualPolicy.navigation(activeDeckProfile, LocalConfiguration.current.screenWidthDp, LocalConfiguration.current.screenHeightDp)
                 }
                 val dockRight = settings.toolbarPlacement == "Right"
                 val moveToolbar: (String) -> Unit = { requested ->

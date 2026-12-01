@@ -9,6 +9,7 @@ import androidx.compose.ui.text.font.FontFamily
  * implementations inspired by established media UI conventions; no platform
  * logos, assets, proprietary fonts or pixel-for-pixel designs are copied.
  */
+enum class DeckSurfaceStyle { PLAIN, CINEMATIC, AURORA, OLED, EXPRESSIVE, AUTOMOTIVE }
 enum class DeckNavigationPlacement { BOTTOM, TOP, SIDE }
 enum class DeckCardGeometry { SQUARE, COMPACT, ROUNDED, CINEMA, TERMINAL }
 enum class DeckHomeLayout {
@@ -37,7 +38,9 @@ data class DeckThemeProfile(
     val navigationRailWidthDp: Int = 74,
     val showNavigationLabels: Boolean = true,
     val toolbarHeightDp: Int = 48,
-    val subtitle: String = ""
+    val subtitle: String = "",
+    val displayName: String = name,
+    val surfaceStyle: DeckSurfaceStyle = DeckSurfaceStyle.PLAIN
 )
 
 object DeckThemeCatalog {
@@ -48,8 +51,8 @@ object DeckThemeCatalog {
             navigationRailWidthDp = 96, navigationHeightDp = 72,
             geometry = DeckCardGeometry.CINEMA, homeLayout = DeckHomeLayout.TV_SHELVES,
             searchStyle = DeckSearchStyle.COLLAPSIBLE, playerChrome = DeckPlayerChrome.LIVING_ROOM,
-            subtitle = "Living-room shelves · strong remote focus · wide cards"),
-        DeckThemeProfile("YouTube Classic", 0xFFD41132L, 0xFFF8F8F8L,
+            subtitle = "Living-room shelves · strong remote focus · wide cards", displayName = "Smart TV Pro", surfaceStyle = DeckSurfaceStyle.CINEMATIC),
+        DeckThemeProfile("YouTube Classic", 0xFFFF0033L, 0xFFFFFFFFL,
             textArgb = 0xFF141414L, cornerRadiusDp = 12, contentGapDp = 10,
             navigationPlacement = DeckNavigationPlacement.BOTTOM,
             geometry = DeckCardGeometry.ROUNDED, homeLayout = DeckHomeLayout.MOBILE_STREAM,
@@ -61,7 +64,7 @@ object DeckThemeCatalog {
             navigationRailWidthDp = 72, toolbarHeightDp = 52, geometry = DeckCardGeometry.COMPACT,
             homeLayout = DeckHomeLayout.DESKTOP_GRID, searchStyle = DeckSearchStyle.COMPACT,
             playerChrome = DeckPlayerChrome.DESKTOP,
-            subtitle = "Native desktop grid · responsive navigation · adjustable watch workspace"),
+            subtitle = "Native desktop grid · responsive navigation · adjustable watch workspace", displayName = "YouTube Desktop Pro", surfaceStyle = DeckSurfaceStyle.PLAIN),
         DeckThemeProfile("Netflix Spotlight", 0xFFE52533L, 0xFF101010L,
             fontScale = 1.04f, cornerRadiusDp = 4, contentGapDp = 12,
             navigationPlacement = DeckNavigationPlacement.BOTTOM,
@@ -103,24 +106,46 @@ object DeckThemeCatalog {
             fontFamily = FontFamily.Serif, navigationHeightDp = 78,
             geometry = DeckCardGeometry.CINEMA, homeLayout = DeckHomeLayout.CINEMA_ROWS,
             searchStyle = DeckSearchStyle.COLLAPSIBLE, playerChrome = DeckPlayerChrome.CINEMA,
-            subtitle = "Editorial serif · rich featured rows · film-first navigation"),
-        DeckThemeProfile("Glass Midnight", 0xFF00C9EBL, 0xFF080C13L,
+            subtitle = "Editorial serif · rich featured rows · film-first navigation", displayName = "Cinema Premium", surfaceStyle = DeckSurfaceStyle.CINEMATIC),
+        DeckThemeProfile("Glass Midnight", 0xFF9C94FFL, 0xFF10172DL,
             cornerRadiusDp = 18, contentGapDp = 12, navigationHeightDp = 76,
             geometry = DeckCardGeometry.ROUNDED, homeLayout = DeckHomeLayout.FEED_COLUMNS,
             searchStyle = DeckSearchStyle.COLLAPSIBLE, playerChrome = DeckPlayerChrome.CLASSIC,
-            subtitle = "Three independent feed columns · clean glass-inspired surfaces")
+            subtitle = "Layered violet-blue surfaces · independent feed columns", displayName = "Aurora Glass", surfaceStyle = DeckSurfaceStyle.AURORA),
+        DeckThemeProfile("AMOLED Infinity", 0xFF00D9A6L, 0xFF000000L,
+            cornerRadiusDp = 10, contentGapDp = 8, navigationHeightDp = 60,
+            geometry = DeckCardGeometry.COMPACT, homeLayout = DeckHomeLayout.MEDIA_LIBRARY,
+            searchStyle = DeckSearchStyle.COMPACT, playerChrome = DeckPlayerChrome.DESKTOP,
+            surfaceStyle = DeckSurfaceStyle.OLED, subtitle = "True black · compact library · crisp artwork"),
+        DeckThemeProfile("Material Expressive", 0xFF6554A6L, 0xFFF5F0FFL, textArgb = 0xFF211A33L,
+            cornerRadiusDp = 24, contentGapDp = 14, navigationHeightDp = 74,
+            geometry = DeckCardGeometry.ROUNDED, homeLayout = DeckHomeLayout.DISCOVERY_LANES,
+            searchStyle = DeckSearchStyle.INLINE, playerChrome = DeckPlayerChrome.CLASSIC,
+            surfaceStyle = DeckSurfaceStyle.EXPRESSIVE, subtitle = "Rounded expressive shapes · lavender tonal surfaces · discovery lanes"),
+        DeckThemeProfile("DriveDeck Automotive Pro", 0xFF00B8FFL, 0xFF0B1018L,
+            fontScale = 1.15f, cornerRadiusDp = 12, contentGapDp = 8, navigationHeightDp = 62,
+            navigationPlacement = DeckNavigationPlacement.SIDE, navigationRailWidthDp = 80,
+            toolbarHeightDp = 44, geometry = DeckCardGeometry.ROUNDED,
+            homeLayout = DeckHomeLayout.CATEGORY_SIDEBAR, searchStyle = DeckSearchStyle.COMPACT,
+            playerChrome = DeckPlayerChrome.LIVING_ROOM, surfaceStyle = DeckSurfaceStyle.AUTOMOTIVE,
+            subtitle = "Large controls · compact landscape navigation · low-cost effects")
     )
 
     // Legacy presets are mapped to a supported distinct layout. Existing saved
     // preferences never produce a blank/missing theme after an upgrade.
+    val featuredNames = listOf("YouTube Classic", "YouTube Desktop", "SmartTube TV", "Cinema", "Glass Midnight", "AMOLED Infinity", "Material Expressive", "DriveDeck Automotive Pro")
+    val featuredPresets get() = featuredNames.map(::get)
+    val otherPresets get() = presets.filterNot { it.name in featuredNames }
     private val legacyNames = mapOf(
+        "YouTube Desktop Pro" to "YouTube Desktop", "Smart TV Pro" to "SmartTube TV",
+        "Cinema Premium" to "Cinema", "Aurora Glass" to "Glass Midnight",
         "YouTube Dark" to "Netflix Spotlight",
         "ATV" to "SmartTube TV",
         "Xtreamity" to "Plex Library",
         "Android" to "YouTube Classic",
         "Linux Desktop" to "YouTube Desktop",
         "Digital HUD" to "Kodi Media Hub",
-        "AMOLED Black" to "Plex Library",
+        "AMOLED Black" to "AMOLED Infinity",
         "Retro Neon" to "Spotify Discovery",
         "Focus Minimal" to "VLC Minimal",
         "Custom" to "Glass Midnight"

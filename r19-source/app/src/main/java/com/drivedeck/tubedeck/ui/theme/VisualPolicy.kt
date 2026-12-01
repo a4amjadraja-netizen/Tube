@@ -1,0 +1,56 @@
+package com.drivedeck.tubedeck.ui.theme
+import androidx.compose.foundation.background
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+data class DeckVisuals(val motion: Boolean = true, val ambient: Boolean = false, val performance: String = "Balanced")
+val LocalDeckVisuals = compositionLocalOf { DeckVisuals() }
+object DeckVisualPolicy {
+    fun performance(requested: String, lowRam: Boolean, car: Boolean, lowResource: Boolean): String =
+        if (lowResource) "Performance" else when (requested) {
+            "Performance", "Balanced", "Premium" -> requested
+            else -> if (lowRam || car) "Performance" else "Balanced"
+        }
+    fun visuals(requested: String, lowRam: Boolean, car: Boolean, lowResource: Boolean, motion: Boolean, ambient: Boolean): DeckVisuals {
+        val mode = performance(requested, lowRam, car, lowResource)
+        return DeckVisuals(motion && mode != "Performance", ambient && mode != "Performance", mode)
+    }
+    fun profile(base: DeckThemeProfile, density: String, radius: Int): DeckThemeProfile {
+        val gap = when(density) {
+            "Compact" -> (base.contentGapDp * .75f).toInt().coerceAtLeast(4)
+            "Spacious" -> (base.contentGapDp * 1.35f).toInt().coerceAtMost(20)
+            else -> base.contentGapDp
+        }
+        return base.copy(contentGapDp = gap, cornerRadiusDp = if (radius < 0) base.cornerRadiusDp else radius.coerceIn(0,24))
+    }
+    fun searchRadius(profile: DeckThemeProfile): Int = when (profile.surfaceStyle) {
+        DeckSurfaceStyle.PLAIN -> if (profile.name.startsWith("YouTube")) 24 else profile.cornerRadiusDp.coerceIn(4,20)
+        DeckSurfaceStyle.OLED -> 10
+        DeckSurfaceStyle.AUTOMOTIVE -> 12
+        else -> profile.cornerRadiusDp.coerceIn(8,24)
+    }
+    fun titleSize(profile: DeckThemeProfile): Int = when (profile.surfaceStyle) {
+        DeckSurfaceStyle.AUTOMOTIVE, DeckSurfaceStyle.EXPRESSIVE -> 16
+        DeckSurfaceStyle.CINEMATIC -> 17
+        DeckSurfaceStyle.OLED -> 14
+        else -> 15
+    }
+    fun navigation(profile: DeckThemeProfile, width: Int, height: Int): DeckNavigationPlacement {
+        if (width > height && height < 440) return DeckNavigationPlacement.SIDE
+        if (width < 520 && profile.navigationPlacement == DeckNavigationPlacement.SIDE) return DeckNavigationPlacement.BOTTOM
+        return profile.navigationPlacement
+    }
+}
+@Composable
+fun Modifier.deckBackdrop(): Modifier {
+    val style = LocalDeckThemeProfile.current.surfaceStyle
+    val visuals = LocalDeckVisuals.current
+    val bg = TubeDeckBackground
+    if (!visuals.ambient || style in setOf(DeckSurfaceStyle.PLAIN, DeckSurfaceStyle.OLED, DeckSurfaceStyle.AUTOMOTIVE)) return background(bg)
+    val strength = if (visuals.performance == "Premium") .17f else .08f
+    fun blend(a: Color,b: Color,t: Float) = Color(a.red+(b.red-a.red)*t,a.green+(b.green-a.green)*t,a.blue+(b.blue-a.blue)*t)
+    return background(Brush.verticalGradient(listOf(blend(bg, TubeDeckAccentCyan, strength), bg, blend(bg, if (bg.luminance() < .5f) Color(0xFF536FE5) else Color(0xFFF6B8D3), strength*.6f))))
+}

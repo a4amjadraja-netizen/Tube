@@ -235,7 +235,11 @@ class NativePlayerActivity : ComponentActivity() {
                 accentArgb = settings.themeAccentArgb,
                 backgroundArgb = settings.themeBackgroundArgb,
                 textArgb = settings.themeTextArgb,
-                appearancePreset = settings.appearancePreset
+                appearancePreset = settings.appearancePreset,
+                appearanceMode = settings.themeAppearanceMode, themeDensity = settings.themeDensity,
+                themeRadiusDp = settings.themeRadiusDp, performance = settings.themePerformance,
+                motion = settings.themeMotionEnabled, ambient = settings.themeAmbientEnabled,
+                lowResource = settings.lowResourceMode, car = settings.xyAutoCompatibilityMode
             ) {
                 val media = currentMedia
                 val sponsorSegments by repository.currentSponsorSegments.collectAsStateWithLifecycle()

@@ -230,6 +230,12 @@ class TubeDeckRepository private constructor(private val context: Context) {
             putLong("themeAccentArgb", next.themeAccentArgb)
             putLong("themeBackgroundArgb", next.themeBackgroundArgb)
             putLong("themeTextArgb", next.themeTextArgb)
+            putString("themeAppearanceMode", next.themeAppearanceMode)
+            putString("themeDensity", next.themeDensity)
+            putInt("themeRadiusDp", next.themeRadiusDp.coerceIn(-1,24))
+            putString("themePerformance", next.themePerformance)
+            putBoolean("themeMotionEnabled", next.themeMotionEnabled)
+            putBoolean("themeAmbientEnabled", next.themeAmbientEnabled)
             apply()
         }
         if (!next.homeSuggestionsEnabled) {
@@ -316,7 +322,13 @@ class TubeDeckRepository private constructor(private val context: Context) {
         fontScale = prefs.getFloat("fontScale", 1.10f).coerceIn(0.95f, 1.45f),
         themeAccentArgb = prefs.getLong("themeAccentArgb", 0xFF00D2FFL),
         themeBackgroundArgb = prefs.getLong("themeBackgroundArgb", 0xFF080B11L),
-        themeTextArgb = prefs.getLong("themeTextArgb", 0xFFFFFFFFL)
+        themeTextArgb = prefs.getLong("themeTextArgb", 0xFFFFFFFFL),
+        themeAppearanceMode = prefs.getString("themeAppearanceMode", "Preset") ?: "Preset",
+        themeDensity = prefs.getString("themeDensity", "Theme") ?: "Theme",
+        themeRadiusDp = prefs.getInt("themeRadiusDp", -1).coerceIn(-1,24),
+        themePerformance = prefs.getString("themePerformance", "Auto") ?: "Auto",
+        themeMotionEnabled = prefs.getBoolean("themeMotionEnabled", true),
+        themeAmbientEnabled = prefs.getBoolean("themeAmbientEnabled", true)
     )
 
     private fun loadPreferredPlaybackSpeed(): Float {
