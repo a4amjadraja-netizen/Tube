@@ -1450,20 +1450,26 @@ class MainActivity : ComponentActivity() {
                         }
                         if (playingMedia != null) {
                             val compact = miniPlayer && !isPipMode
-                            val miniAlignment = when {
-                                miniAtEnd && miniAtBottom -> Alignment.BottomEnd
-                                miniAtEnd -> Alignment.TopEnd
-                                miniAtBottom -> Alignment.BottomStart
-                                else -> Alignment.TopStart
-                            }
                             val miniWidth = (maxWidth * miniWidthFraction).coerceAtLeast(minOf(180.dp, maxWidth)).coerceAtMost(minOf(340.dp, maxWidth))
-                            val motion = com.drivedeck.tubedeck.ui.theme.LocalDeckVisuals.current.motion
+                            val motion = com.drivedeck.tubedeck.ui.theme.LocalDeckVisuals.current.motion && !isPipMode && !settings.xyAutoCompatibilityMode
                             val miniRadius = com.drivedeck.tubedeck.ui.theme.LocalDeckThemeProfile.current.cornerRadiusDp.dp
-                            val animatedWidth by androidx.compose.animation.core.animateDpAsState(
-                                targetValue = if (compact) miniWidth else maxWidth,
-                                animationSpec = if (motion && !isPipMode) androidx.compose.animation.core.tween(220) else androidx.compose.animation.core.snap(), label = "mini-player width")
-                            Column(Modifier.then(if (compact) Modifier.align(miniAlignment).padding(6.dp).width(animatedWidth.coerceAtMost(maxWidth)).clip(RoundedCornerShape(miniRadius)).background(MaterialTheme.colorScheme.surface) else Modifier.fillMaxSize())) {
-                                Box(if (compact) Modifier.fillMaxWidth().aspectRatio(16f / 9f) else Modifier.weight(1f).fillMaxWidth()) {
+                            val inset = if (compact) minOf(6.dp, maxWidth / 4, maxHeight / 4) else 0.dp
+                            val targetWidth = if (compact) minOf(miniWidth, (maxWidth - inset * 2).coerceAtLeast(0.dp)) else maxWidth
+                            val targetHeight = if (compact) minOf(targetWidth * (9f / 16f) + 48.dp, (maxHeight - inset * 2).coerceAtLeast(0.dp)) else maxHeight
+                            val targetX = if (!compact) 0.dp else if (miniAtEnd) (maxWidth - targetWidth - inset).coerceAtLeast(0.dp) else inset
+                            val targetY = if (!compact) 0.dp else if (miniAtBottom) (maxHeight - targetHeight - inset).coerceAtLeast(0.dp) else inset
+                            val animation = if (motion) androidx.compose.animation.core.tween<androidx.compose.ui.unit.Dp>(220) else androidx.compose.animation.core.snap()
+                            val animatedWidth by androidx.compose.animation.core.animateDpAsState(targetWidth, animation, label = "mini-player width")
+                            val animatedHeight by androidx.compose.animation.core.animateDpAsState(targetHeight, animation, label = "mini-player height")
+                            val animatedX by androidx.compose.animation.core.animateDpAsState(targetX, animation, label = "mini-player horizontal position")
+                            val animatedY by androidx.compose.animation.core.animateDpAsState(targetY, animation, label = "mini-player vertical position")
+                            // Animate the existing container, not a duplicate player composition.
+                            Column(Modifier.align(Alignment.TopStart)
+                                .offset(x = animatedX.coerceIn(0.dp, maxWidth), y = animatedY.coerceIn(0.dp, maxHeight))
+                                .width(animatedWidth.coerceIn(0.dp, maxWidth)).height(animatedHeight.coerceIn(0.dp, maxHeight))
+                                .clip(RoundedCornerShape(if (compact) miniRadius else 0.dp))
+                                .background(MaterialTheme.colorScheme.surface)) {
+                                Box(Modifier.weight(1f).fillMaxWidth()) {
                                 playingMedia?.let { media ->
                                     key(media.id) {
                                     PlayerScreen(
@@ -1578,10 +1584,12 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }.clickable { navigateTo(ActiveScreen.PLAYER) })
                                 }
-                                if (compact) Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                androidx.compose.animation.AnimatedVisibility(visible = compact, enter = if (motion) androidx.compose.animation.expandVertically() else androidx.compose.animation.EnterTransition.None, exit = if (motion) androidx.compose.animation.shrinkVertically() else androidx.compose.animation.ExitTransition.None) {
+                                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text(playingMedia?.title.orEmpty(), modifier = Modifier.weight(1f).clickable { navigateTo(ActiveScreen.PLAYER) }, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
                                     TextButton(onClick = { miniToggleGeneration += 1 }, contentPadding = PaddingValues(2.dp)) { Text(if (miniPlaying) "Pause" else "Play") }
                                     TextButton(onClick = { closeEmbedded() }, contentPadding = PaddingValues(2.dp)) { Text("×") }
+                                }
                                 }
                             }
                         }
