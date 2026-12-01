@@ -786,6 +786,7 @@ fun NativeExoPlayer(
     var pendingCaptionLanguage by remember(media.id) { mutableStateOf<String?>(null) }
     var showPlaybackModeCards by remember { mutableStateOf(false) }
     var showBookmarks by remember(media.id) { mutableStateOf(false) }
+    var novaTools by rememberSaveable(media.id) { mutableStateOf<String?>(null) }
     var cardsDismissedThisVideo by remember(media.id) { mutableStateOf(false) }
     var fallbackRecommendations by remember(media.id) {
         mutableStateOf<List<YoutubeStreamResolver.RelatedVideo>>(emptyList())
@@ -2103,12 +2104,13 @@ fun NativeExoPlayer(
 
     BackHandler(
         enabled = !inPictureInPicture && !isPipMode(activity) &&
-            (showSettings || showQuickActions || showCaptionMenu || showQualityMenu || showBookmarks || isFullscreen || (showComments && hasCompanion))
+            (showSettings || showQuickActions || showCaptionMenu || showQualityMenu || showBookmarks || novaTools != null || isFullscreen || (showComments && hasCompanion))
     ) {
         when {
             showQualityMenu -> showQualityMenu = false
             showCaptionMenu -> showCaptionMenu = false
             showQuickActions -> showQuickActions = false
+            novaTools != null -> novaTools = null
             showBookmarks -> showBookmarks = false
             showSettings -> showSettings = false
             showComments && hasCompanion -> showComments = false
@@ -2127,6 +2129,7 @@ fun NativeExoPlayer(
             controlsVisible = false
             showSettings = false
             showQuickActions = false
+            novaTools = null
             gestureOverlayVisible = false
         }
     }
@@ -2187,7 +2190,7 @@ fun NativeExoPlayer(
                 false
             } else {
                 val modalVisible = showSettings || showQuickActions ||
-                    showCaptionMenu || showQualityMenu || showPlaybackModeCards || showComments || showBookmarks
+                    showCaptionMenu || showQualityMenu || showPlaybackModeCards || showComments || showBookmarks || novaTools != null
                 val decision = if (!modalVisible) {
                     TvRemoteKeyLearningPolicy.remap(
                         key.nativeKeyEvent.keyCode, key.nativeKeyEvent.repeatCount,
@@ -2801,7 +2804,7 @@ fun NativeExoPlayer(
                             }) { Icon(Icons.Default.PictureInPictureAlt, "Picture in picture", tint = Color.White) }
                         }
                         GoogleAccountButton(account = googleAccount, onClick = onGoogleAccountClick)
-                        IconButton(onClick = { showQuickActions = true }, modifier = Modifier.size(40.dp)) {
+                        IconButton(onClick = { if(playerTheme.name == "NOVA") novaTools = "Actions" else showQuickActions = true }, modifier = Modifier.size(40.dp)) {
                             Icon(Icons.Default.MoreVert, "Video actions", tint = Color.White, modifier = Modifier.size(21.dp))
                         }
                         if (carHeadUnit) {
@@ -3193,13 +3196,13 @@ fun NativeExoPlayer(
                                     }
                                 }
                                 IconButton(
-                                    onClick = { showBookmarks = true; controlsVisible = true },
+                                    onClick = { if(playerTheme.name == "NOVA") novaTools = "Notes" else showBookmarks = true; controlsVisible = true },
                                     modifier = Modifier.size(controllerHeight)
                                         .tvInputHighlight(RoundedCornerShape(8.dp))
                                 ) {
                                     Icon(
                                         Icons.Default.BookmarkAdd,
-                                        "Bookmark current video moment",
+                                        if(playerTheme.name == "NOVA") "NOVA watch tools and notes" else "Bookmark current video moment",
                                         tint = Color.White,
                                         modifier = Modifier.size(controllerIconSize)
                                     )
@@ -3377,6 +3380,7 @@ fun NativeExoPlayer(
                 uploaderName = resolved?.uploaderName.orEmpty(),
                 viewCount = resolved?.viewCount ?: -1L,
                 uploadDateText = resolved?.uploadDateText.orEmpty(),
+                onNovaTools = { tab -> novaTools = tab; controlsVisible = true },
                 onSeekDescriptionTimestamp = { seconds ->
                     exoPlayer.seekTo((seconds * 1_000L).coerceAtLeast(0L))
                     controlsVisible = true
@@ -3456,6 +3460,15 @@ fun NativeExoPlayer(
                 }) { Text("Start over") }
             }
         )
+    }
+
+    if (novaTools != null && !inPictureInPicture && playerTheme.name == "NOVA") {
+        val id=YoutubeUrls.videoId(media.mediaUri)
+        val title=resolved?.title?.ifBlank { media.title } ?: media.title
+        NovaWatchTools(videoKey=id ?: media.id, title=title, positionMs=currentPosition, chapters=resolved?.chapters.orEmpty(),
+            video=id?.let { com.drivedeck.tubedeck.data.model.HomeVideo(it,title,media.mediaUri,media.thumbnailUrl,resolved?.uploaderName.orEmpty()) },
+            initialTab=novaTools ?: "Notes", seek={ ms->exoPlayer.seekTo(ms.coerceIn(0L,duration.coerceAtLeast(0L))) },
+            dismiss={novaTools=null},bookmarks={showBookmarks=true},download=onDownloadVideo,downloadPlaylist=onDownloadPlaylist,settings={showSettings=true})
     }
 
     if (showBookmarks) {
@@ -4607,6 +4620,7 @@ private fun PortraitCompanionPanel(
     viewCount: Long,
     uploadDateText: String,
     onSeekDescriptionTimestamp: (Long) -> Unit,
+    onNovaTools: (String) -> Unit = {},
     relatedVideos: List<YoutubeStreamResolver.RelatedVideo>,
     playlistItems: List<PlaylistItem>,
     playlistIndex: Int,
@@ -4742,7 +4756,7 @@ private fun PortraitCompanionPanel(
     Column(modifier = (if (ambientTint != null) modifier.background(Brush.verticalGradient(listOf(ambientTint, TubeDeckBackground))) else if (desktopWatch) modifier.background(TubeDeckBackground) else modifier.deckBackdrop()).imePadding()) {
         if(novaWatch) Row(Modifier.fillMaxWidth().background(Color(0xFF1E2821)).padding(horizontal=8.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
             Text("N / WATCH DESK",fontFamily=FontFamily.Monospace,fontWeight=FontWeight.Bold,fontSize=11.sp,color=TubeDeckAccentCyan,modifier=Modifier.weight(1f))
-            Text(if(sidePanel) "WORKSPACE" else "CONTEXT",fontFamily=FontFamily.Monospace,fontSize=10.sp,color=TubeDeckTextSecondary)
+            TextButton(onClick={onNovaTools("Notes")},contentPadding=PaddingValues(2.dp)){Text("Tools",fontSize=11.sp)}
         }
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 2.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -4795,7 +4809,9 @@ private fun PortraitCompanionPanel(
         if (novaWatch && !shortPanel) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=6.dp,vertical=3.dp),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                 DesktopWatchAction("Queue",Icons.Default.QueueMusic,!showDescription && !showComments) { closeDetails() }
-                DesktopWatchAction("Details / chapters",Icons.Default.Description,showDescription) { showDescription = !showDescription; if(showDescription && showComments) onToggleComments() }
+                DesktopWatchAction("Details",Icons.Default.Description,showDescription) { showDescription = !showDescription; if(showDescription && showComments) onToggleComments() }
+                DesktopWatchAction("Chapters",Icons.Default.List,action={onNovaTools("Chapters")})
+                DesktopWatchAction("Notes",Icons.Default.Edit,action={onNovaTools("Notes")})
                 if(commentsAvailable) DesktopWatchAction("Discuss",Icons.Default.Comment,showComments) { showDescription=false;onToggleComments() }
                 onDownloadVideo?.let { DesktopWatchAction("Save",Icons.Default.Download,action=it) }
                 onDownloadPlaylist?.let { DesktopWatchAction("Collection",Icons.Default.PlaylistAdd,action=it) }

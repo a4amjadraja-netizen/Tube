@@ -1,6 +1,13 @@
 package com.drivedeck.tubedeck.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -427,6 +434,12 @@ private fun DesktopNavigationRail(current: ActiveScreen, downloads: Int, navigat
 @Composable
 private fun NovaCommandDock(current: ActiveScreen, downloads: Int, navigate: (ActiveScreen)->Unit,
     vertical: Boolean, placement: String, changePlacement: (String)->Unit, modifier: Modifier) {
+    val motion=LocalDeckVisuals.current.motion
+    var entered by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit){entered=true}
+    val reveal by animateFloatAsState(if(entered || !motion)1f else 0f,if(motion)tween(240) else snap(),label="NOVA dock reveal")
+    var expanded by rememberSaveable { mutableStateOf(true) }
+    val railWidth by animateDpAsState(if(expanded)86.dp else 56.dp,if(motion)tween(220) else snap(),label="NOVA rail width")
     val commands = listOf(
         Triple(ActiveScreen.HOME,"Orbit",Icons.Default.Dashboard),
         Triple(ActiveScreen.MIXES,"Collect",Icons.Default.QueueMusic),
@@ -434,24 +447,25 @@ private fun NovaCommandDock(current: ActiveScreen, downloads: Int, navigate: (Ac
         Triple(ActiveScreen.SETTINGS,"Control",Icons.Default.Tune))
     @Composable fun Command(screen:ActiveScreen,label:String,icon:ImageVector,m:Modifier) {
         val active = current == screen || (screen == ActiveScreen.DOWNLOADS && current == ActiveScreen.OFFLINE_VAULT)
+        val background by animateColorAsState(if(active) Color(0xFFCBF56B) else Color.Transparent,if(motion)tween(180) else snap(),label="NOVA command selection")
         Column(m.clip(RoundedCornerShape(4.dp)).tvInputHighlight().clickable{navigate(screen)}
-            .background(if(active) Color(0xFFCBF56B) else Color.Transparent).heightIn(min=48.dp).padding(5.dp),
+            .background(background).heightIn(min=48.dp).padding(5.dp),
             horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
             val fg=if(active) Color(0xFF111713) else TubeDeckTextPrimary
             Icon(icon,label,tint=fg,modifier=Modifier.size(21.dp))
-            Text(label,color=fg,fontSize=10.sp,fontWeight=FontWeight.Medium,maxLines=1)
+            if(!vertical || expanded) Text(label,color=fg,fontSize=10.sp,fontWeight=FontWeight.Medium,maxLines=1)
         }
     }
     if(vertical) {
-        Column(modifier.width(82.dp).fillMaxHeight().background(Color(0xFF1E2821))
+        Column(modifier.width(railWidth).fillMaxHeight().graphicsLayer { alpha=reveal; translationX=(1f-reveal)*-12.dp.toPx() }.background(Color(0xFF1E2821))
             .verticalScroll(rememberScrollState()).padding(6.dp),horizontalAlignment=Alignment.CenterHorizontally,
             verticalArrangement=Arrangement.spacedBy(8.dp)) {
-            Text("N /",fontSize=24.sp,color=Color(0xFFCBF56B),fontWeight=FontWeight.Bold)
+            IconButton(onClick={expanded=!expanded},modifier=Modifier.size(44.dp)){Icon(if(expanded)Icons.Default.ChevronLeft else Icons.Default.ChevronRight,if(expanded)"Compact command dock" else "Expand command dock",tint=Color(0xFFCBF56B))}
             commands.forEach { (screen,label,icon)->Command(screen,label,icon,Modifier.fillMaxWidth()) }
             ToolbarPlacementChooser(placement,changePlacement,Modifier.size(44.dp))
         }
     } else {
-        Row(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=8.dp,vertical=4.dp)
+        Row(modifier.fillMaxWidth().navigationBarsPadding().graphicsLayer { alpha=reveal; translationY=(1f-reveal)*12.dp.toPx() }.padding(horizontal=8.dp,vertical=4.dp)
             .clip(RoundedCornerShape(7.dp)).background(Color(0xFF1E2821)).border(1.dp,Color(0xFF38453A),RoundedCornerShape(7.dp)).padding(5.dp),
             horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically) {
             commands.forEach { (screen,label,icon)->Command(screen,label,icon,Modifier.weight(1f)) }

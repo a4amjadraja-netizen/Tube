@@ -20,6 +20,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
+import com.drivedeck.tubedeck.data.repository.NovaLibrary
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -51,10 +53,22 @@ internal fun NovaWorkspace(
     play:(HomeVideo)->Unit, refresh:()->Unit, clearHistory:()->Unit, loadFeed:(String)->Unit,
     loading:Set<String>, exhausted:Set<String>, modifier:Modifier = Modifier
 ) {
+    val context=LocalContext.current
+    val store=remember(context){NovaLibrary.get(context)}
+    val library by store.state.collectAsState()
+    var pinEditor by rememberSaveable { mutableStateOf(false) }
+    var pinDraft by rememberSaveable { mutableStateOf("") }
     var collection by rememberSaveable { mutableStateOf("Relevant") }
-    val collections = listOf("Relevant" to recommended,"History" to history,"Trending" to trending,"Live" to live)
+    val collections = listOf("Relevant" to recommended,"History" to history,"Trending" to trending,"Live" to live,"Watch later" to library.later)
     val chosen = collections.firstOrNull { it.first == collection } ?: collections.first()
     val feature = recommended.firstOrNull() ?: history.firstOrNull() ?: trending.firstOrNull() ?: live.firstOrNull()
+    if(pinEditor) AlertDialog(onDismissRequest={pinEditor=false},title={Text("Pin a topic")},text={
+        Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+            OutlinedTextField(value=pinDraft,onValueChange={pinDraft=it.take(80)},label={Text("Topic or search phrase")},singleLine=true)
+            Text("A pinned topic opens a fresh search. Up to 24 topics are stored on this device.",fontSize=12.sp,color=NovaMuted)
+        }
+    },confirmButton={TextButton(onClick={store.pin(pinDraft);pinDraft="";pinEditor=false},enabled=pinDraft.isNotBlank() && library.topics.size<24){Text("Pin")}},
+        dismissButton={TextButton(onClick={pinEditor=false}){Text("Cancel")}})
     BoxWithConstraints(modifier.fillMaxSize().background(NovaInk).testTag("nova_workspace")) {
         val wide = NovaPolicy.wide(maxWidth.value.toInt(),maxHeight.value.toInt())
         val columns = NovaPolicy.columns(maxWidth.value.toInt())
@@ -76,11 +90,12 @@ internal fun NovaWorkspace(
                 item("result_head") {
                     Row(verticalAlignment=Alignment.CenterVertically) {
                         Text("SEARCH / "+resultQuery,color=NovaLime,modifier=Modifier.weight(1f),fontWeight=FontWeight.Bold)
+                        TextButton(onClick={store.pin(resultQuery)}){Text("Pin topic")}
                         TextButton(onClick=clearResults){Text("Clear")}
                     }
                     if(resultStatus.isNotBlank()) Text(resultStatus,color=NovaMuted,fontSize=12.sp)
                 }
-                items(results.chunked(columns)) { row -> NovaTileRow(row,columns,play) }
+                items(results.chunked(columns)) { row -> NovaTileRow(row,columns,play,library.later.map { it.videoId }.toSet(),store::toggleLater) }
                 item("result_more") {
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                         if(moreResults) OutlinedButton(onClick=loadResults){Text("Load more")}
@@ -88,6 +103,23 @@ internal fun NovaWorkspace(
                     }
                 }
             } else {
+                item("pinned") {
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Text("PINNED TOPICS",color=NovaLime,fontFamily=FontFamily.Monospace,fontSize=11.sp,modifier=Modifier.weight(1f))
+                        TextButton(onClick={pinDraft="";pinEditor=true}){Icon(Icons.Default.Add,null);Text("Pin")}
+                    }
+                    if(library.topics.isEmpty()) Text("Keep your favorite searches one tap away.",color=NovaMuted,fontSize=12.sp)
+                    else LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                        items(library.topics,key={it}) { topic ->
+                            Surface(shape=RoundedCornerShape(5.dp),color=NovaPanel) {
+                                Row(verticalAlignment=Alignment.CenterVertically) {
+                                    TextButton(onClick={onQuery(topic);onSearch(topic)}) { Text(topic,color=NovaPaper) }
+                                    IconButton(onClick={store.unpin(topic)},modifier=Modifier.size(44.dp)){Icon(Icons.Default.Close,"Unpin "+topic,tint=NovaMuted)}
+                                }
+                            }
+                        }
+                    }
+                }
                 item("status") {
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                         NovaMetric("01 / RECENT",history.size.toString(),Modifier.weight(1f)) { collection="History" }
@@ -122,8 +154,8 @@ internal fun NovaWorkspace(
                     }
                     if(chosen.second.isEmpty()) Text(if(collection in loading) "Loading…" else "Nothing here yet. Search to discover something new.",color=NovaMuted,fontSize=13.sp)
                 }
-                items(chosen.second.chunked(columns)) { row -> NovaTileRow(row,columns,play) }
-                if(collection!="Live" && collection !in exhausted) item("more") {
+                items(chosen.second.chunked(columns)) { row -> NovaTileRow(row,columns,play,library.later.map { it.videoId }.toSet(),store::toggleLater) }
+                if(collection!="Live" && collection!="Watch later" && collection !in exhausted) item("more") {
                     OutlinedButton(onClick={loadFeed(collection)},enabled=collection !in loading,modifier=Modifier.fillMaxWidth()) { Text(if(collection in loading)"Loading…" else "Load more "+collection.lowercase()) }
                 }
                 if(!wide && history.isNotEmpty()) item("recent") {
@@ -167,7 +199,7 @@ internal fun NovaWorkspace(
         if(video!=null) Text(video.channelTitle,color=NovaMuted,fontSize=12.sp,modifier=Modifier.padding(start=12.dp,bottom=12.dp))
     }
 }
-@Composable private fun NovaTileRow(row:List<HomeVideo>,columns:Int,play:(HomeVideo)->Unit) {
+@Composable private fun NovaTileRow(row:List<HomeVideo>,columns:Int,play:(HomeVideo)->Unit,saved:Set<String>,toggle:(HomeVideo)->Unit) {
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.Top) {
         row.forEach { video ->
             Column(Modifier.weight(1f).background(NovaPanel,RoundedCornerShape(4.dp)).border(1.dp,NovaLine,RoundedCornerShape(4.dp)).tvInputHighlight().clickable{play(video)}) {
@@ -177,7 +209,10 @@ internal fun NovaWorkspace(
                 }
                 Column(Modifier.padding(8.dp)) {
                     Text(video.title,color=NovaPaper,fontWeight=FontWeight.Medium,fontSize=14.sp,lineHeight=19.sp,softWrap=true)
-                    Text(video.channelTitle,color=NovaMuted,fontSize=11.sp,softWrap=true)
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Text(video.channelTitle,color=NovaMuted,fontSize=11.sp,softWrap=true,modifier=Modifier.weight(1f))
+                        IconButton(onClick={toggle(video)},modifier=Modifier.size(44.dp)){Icon(if(video.videoId in saved) Icons.Default.Check else Icons.Default.BookmarkAdd,if(video.videoId in saved) "Remove from Watch later" else "Watch later",tint=NovaLime)}
+                    }
                 }
             }
         }
