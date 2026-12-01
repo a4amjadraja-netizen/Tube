@@ -13,5 +13,20 @@ object GlobalVideoQuality {
         BEST -> "Best"
         else -> label(height)
     }
+    // A WebView provider may ignore requests; these are hints, never a guarantee.
+    fun webLevel(height: Int): String = when(normalize(height)) {
+        0 -> "default"; BEST,4320,2160 -> "highres"; 1440 -> "hd1440"; 1080 -> "hd1080"; 720 -> "hd720"; 480 -> "large"; 360 -> "medium"; 240 -> "small"; else -> "tiny"
+    }
+    fun webScript(height: Int): String = """
+        (function(){
+          var q='${webLevel(height)}';
+          var p=document.getElementById('movie_player');
+          if(!p)return;
+          try {
+            if(typeof p.setPlaybackQualityRange==='function')p.setPlaybackQualityRange(q,q);
+            if(typeof p.setPlaybackQuality==='function')p.setPlaybackQuality(q);
+          } catch(e){}
+        })();
+    """.trimIndent()
     fun display(label: String): String = when(label) { "Auto" -> "Auto · adaptive"; "Best" -> "Best available"; else -> label }
 }

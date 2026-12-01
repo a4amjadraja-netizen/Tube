@@ -399,6 +399,17 @@ fun WebPlayer(
     var downloadActionsVisible by remember { mutableStateOf(true) }
     var webRenderCrashed by remember(media.id) { mutableStateOf(false) }
     var webViewGeneration by remember(media.id) { mutableIntStateOf(0) }
+    val qualityRepository = com.drivedeck.tubedeck.data.repository.TubeDeckRepository.get(context)
+    val qualitySettings by qualityRepository.settings.collectAsState()
+    val requestedWebQuality = GlobalVideoQuality.webLevel(qualitySettings.preferredPlaybackQualityHeight)
+    var webQualityView by remember { mutableStateOf<WebView?>(null) }
+    LaunchedEffect(webQualityView, requestedWebQuality) {
+        val view = webQualityView ?: return@LaunchedEffect
+        repeat(3) {
+            view.evaluateJavascript("""(function(){var f=document.querySelector('iframe');if(f&&f.contentWindow){f.contentWindow.postMessage(JSON.stringify({event:'command',func:'setPlaybackQuality',args:['$requestedWebQuality']}),'https://www.youtube-nocookie.com');}})();""",null)
+            delay(1500)
+        }
+    }
 
     LaunchedEffect(downloadActionsVisible, isCustomViewShowing) {
         if (downloadActionsVisible && !isCustomViewShowing) {
@@ -420,6 +431,7 @@ fun WebPlayer(
         AndroidView(
             factory = { ctx ->
                 WebView(ctx).apply {
+                    webQualityView = this
                     layoutParams = ViewGroup.LayoutParams(-1, -1)
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
@@ -488,6 +500,7 @@ fun WebPlayer(
             },
             modifier = Modifier.fillMaxSize(),
             onRelease = { view ->
+                if (webQualityView === view) webQualityView = null
                 // Embedded video must not keep its audio renderer after a player switch.
                 runCatching {
                     view.evaluateJavascript(
@@ -542,12 +555,17 @@ fun WebPlayer(
             )
 
             AnimatedVisibility(
-                visible = downloadActionsVisible && (onDownloadVideo != null || onDownloadPlaylist != null),
+                visible = downloadActionsVisible,
                 enter = if (LocalDeckVisuals.current.motion) slideInVertically(initialOffsetY = { it }) + fadeIn() else EnterTransition.None,
                 exit = if (LocalDeckVisuals.current.motion) slideOutVertically(targetOffsetY = { it }) + fadeOut() else ExitTransition.None,
                 modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 68.dp, end = 12.dp)
             ) {
-                DownloadActionStrip(onDownloadVideo, onDownloadPlaylist)
+                Column(Modifier.widthIn(max = 235.dp).background(TubeDeckSurface, RoundedCornerShape(12.dp)).padding(4.dp)) {
+                    CompactQualityDropdown(selected = GlobalVideoQuality.label(qualitySettings.preferredPlaybackQualityHeight), options = GlobalVideoQuality.options,
+                        onSelect = qualityRepository::setGlobalVideoQuality, label = "Global quality", display = GlobalVideoQuality::display)
+                    Text("Web quality is provider-controlled", color = TubeDeckTextSecondary, fontSize = 10.sp)
+                    DownloadActionStrip(onDownloadVideo, onDownloadPlaylist)
+                }
             }
             IconToggleButton(
                 checked = forcePortrait,

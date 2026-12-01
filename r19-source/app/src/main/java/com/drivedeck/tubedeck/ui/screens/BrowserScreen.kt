@@ -202,6 +202,8 @@ fun BrowserScreen(
             "\n;window.__mytubeWatchR9 && window.__mytubeWatchR9.configure($wideDesktop);"
     }
     val currentDesktopViewScript by rememberUpdatedState(desktopViewScript)
+    val globalQualityScript = com.drivedeck.tubedeck.data.model.GlobalVideoQuality.webScript(settings.preferredPlaybackQualityHeight)
+    val latestQualityScript by rememberUpdatedState(globalQualityScript)
 
     // Persistent WebView instance. A Chromium renderer crash makes its WebView permanently
     // unusable; rendererGeneration creates a fresh instance while retaining MyTube's logical URL.
@@ -319,6 +321,7 @@ fun BrowserScreen(
                     }
                     if (url != null && YoutubeUrls.isYoutubePage(url)) {
                         view?.evaluateJavascript(currentScript, null)
+                        if (YoutubeUrls.videoId(url) != null) view?.evaluateJavascript(latestQualityScript, null)
                         if (currentDesktopViewScript.isNotEmpty()) view?.evaluateJavascript(currentDesktopViewScript, null)
                     }
                     onCanGoBackChanged(view?.canGoBack() == true)
@@ -393,6 +396,12 @@ fun BrowserScreen(
     LaunchedEffect(tubeDeckInjectedScript) {
         if (persistentWebView.url?.let { YoutubeUrls.isYoutubePage(it) } == true) {
             persistentWebView.evaluateJavascript(tubeDeckInjectedScript, null)
+        }
+    }
+    LaunchedEffect(persistentWebView, globalQualityScript, currentUrl, isActive) {
+        if (isActive && YoutubeUrls.videoId(currentUrl) != null) repeat(3) {
+            persistentWebView.evaluateJavascript(globalQualityScript, null)
+            delay(1500)
         }
     }
     LaunchedEffect(persistentWebView, desktopViewScript) {

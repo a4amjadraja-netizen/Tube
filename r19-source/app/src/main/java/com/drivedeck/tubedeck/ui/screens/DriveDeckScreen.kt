@@ -116,7 +116,7 @@ fun DriveDeckScreen(
     val homeLazyState = rememberLazyListState()
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     // Theme is a third, explicit composition. List and Tiles remain strict overrides.
-    var homeViewMode by rememberSaveable(viewStateKey, deckTheme.name, key = "r8-view-$viewStateKey-${deckTheme.name}") { mutableStateOf("Theme") }
+    var homeViewMode by rememberSaveable(viewStateKey, deckTheme.name) { mutableStateOf("Theme") }
     val themedHome = homeViewMode == "Theme" && !playlistMode
     val listView = homeViewMode == "List" || (homeViewMode == "Theme" &&
         (deckTheme.homeLayout == DeckHomeLayout.FEED_COLUMNS ||
@@ -411,8 +411,7 @@ fun DriveDeckScreen(
                         "Offline".takeIf { offlineEnabled }
                     )
                     val onlineSections = feeds.filter { it.first in activeFeeds }
-                    val distinctLayout = themedHome && deckTheme.homeLayout !in setOf(
-                        DeckHomeLayout.FEED_COLUMNS, DeckHomeLayout.TV_SHELVES)
+                    val distinctLayout = themedHome
                     if (distinctLayout) {
                         // Each layout renders its own content structure; local files remain a native shelf.
                         item(key = "theme-home-actions") {
@@ -443,7 +442,7 @@ fun DriveDeckScreen(
                                             moreFeedsPageVersion[feed] ?: 0L, feed in moreFeedsLoading, feed in moreFeedsExhausted)
                                     } }
                                 }
-                                DeckHomeLayout.OLED_LIBRARY, DeckHomeLayout.EXPRESSIVE_DASHBOARD, DeckHomeLayout.AUTOMOTIVE_DASHBOARD ->
+                                DeckHomeLayout.OLED_LIBRARY, DeckHomeLayout.EXPRESSIVE_DASHBOARD, DeckHomeLayout.AUTOMOTIVE_DASHBOARD, DeckHomeLayout.FEED_COLUMNS, DeckHomeLayout.TV_SHELVES ->
                                     PremiumHomeDashboard(deckTheme, onlineSections, onOpenVideo, onLoadMoreHomeFeed,
                                         moreFeedsPageVersion, moreFeedsLoading, moreFeedsExhausted)
                                 DeckHomeLayout.HERO_BANNER -> MediaHeroLayout(onlineSections, onOpenVideo,
@@ -460,6 +459,16 @@ fun DriveDeckScreen(
                                     onLoadMoreHomeFeed, moreFeedsPageVersion, moreFeedsLoading, moreFeedsExhausted)
                                 DeckHomeLayout.CINEMA_ROWS -> Column(Modifier.padding(horizontal = 8.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    val featured = onlineSections.firstNotNullOfOrNull { it.second.firstOrNull() }
+                                    if (featured != null) {
+                                        Text("NOW SHOWING", color = TubeDeckActionText, fontSize = 13.sp, letterSpacing = 3.sp, fontWeight = FontWeight.Bold)
+                                        Surface(shape = RoundedCornerShape(12.dp), color = TubeDeckSurface) {
+                                            Column(Modifier.clickable { onOpenVideo(featured) }) {
+                                                VideoThumbnail(featured, Modifier.fillMaxWidth().aspectRatio(2.2f))
+                                                Text(featured.title, modifier = Modifier.padding(12.dp), fontFamily = deckTheme.fontFamily, color = TubeDeckTextPrimary, fontSize = 25.sp, lineHeight = 30.sp, softWrap = true)
+                                            }
+                                        }
+                                    }
                                     onlineSections.forEach { (feed, videos) -> key(feed) {
                                         CinemaFeedSection(feed, videos, onOpenVideo, { onLoadMoreHomeFeed(feed) },
                                             moreFeedsPageVersion[feed] ?: 0L, feed in moreFeedsLoading, feed in moreFeedsExhausted)
@@ -565,6 +574,23 @@ private fun PremiumHomeDashboard(
         val cardWidth = if (wide) 240.dp else 174.dp
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
             when (profile.homeLayout) {
+                DeckHomeLayout.FEED_COLUMNS -> {
+                    AuroraAtmosphere(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Aurora", color = TubeDeckTextPrimary, fontSize = 30.sp, fontWeight = FontWeight.Light, letterSpacing = 1.5.sp)
+                            Text("YOUR PERSONAL VIDEO SPACE", color = TubeDeckActionText, fontSize = 10.sp, letterSpacing = 2.sp)
+                            Categories()
+                            feature?.let { Feature(it, Modifier.fillMaxWidth()) }
+                        }
+                    }
+                    sections.forEach { (name,videos) -> Surface(shape=RoundedCornerShape(24.dp), color=TubeDeckSurfaceVariant.copy(alpha=.86f)) {
+                        Column(Modifier.padding(12.dp)) { Lane(name,videos,if(wide) 220.dp else 160.dp) }
+                    } }
+                }
+                DeckHomeLayout.TV_SHELVES -> {
+                    Text("Watch on the big screen", color=TubeDeckTextPrimary, fontSize=28.sp, fontWeight=FontWeight.Bold)
+                    sections.forEach { (name,videos) -> Lane(name,videos,if(wide) 300.dp else 228.dp) }
+                }
                 DeckHomeLayout.OLED_LIBRARY -> {
                     Text("Your media", color = TubeDeckTextPrimary, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
                     Categories()
@@ -572,7 +598,7 @@ private fun PremiumHomeDashboard(
                         PagedVideoRows(name,videos,onOpenVideo,{onLoadMore(name)},pageVersions[name] ?: 0L,
                             name in loading,name in exhausted,compact = true)
                     }
-                    sections.filter { it.first != selected?.first }.forEach { (name,videos) -> Lane(name,videos,cardWidth) }
+                    // A single minimalist list, selected by category.
                 }
                 DeckHomeLayout.EXPRESSIVE_DASHBOARD -> {
                     Text("Discover something new", color = TubeDeckTextPrimary, fontSize = 27.sp, lineHeight = 33.sp, fontWeight = FontWeight.Bold)
@@ -593,8 +619,11 @@ private fun PremiumHomeDashboard(
                 DeckHomeLayout.AUTOMOTIVE_DASHBOARD -> {
                     // Compact, touch-friendly controls. No auto-playing previews or extra decoders.
                     Categories()
-                    selected?.let { (name,videos) -> Lane(name,videos,if (wide) 230.dp else 190.dp) }
-                    sections.filter { it.first != selected?.first }.forEach { (name,videos) -> Lane(name,videos,if(wide) 210.dp else 174.dp) }
+                    selected?.let { (name,videos) ->
+                        Text(name, color=TubeDeckTextPrimary, fontSize=20.sp, fontWeight=FontWeight.Bold)
+                        if(wide) DesktopGridFeed(name,videos,onOpenVideo,{onLoadMore(name)},pageVersions[name] ?: 0L,name in loading,name in exhausted)
+                        else Lane(name,videos,220.dp)
+                    }
                 }
                 else -> Unit
             }

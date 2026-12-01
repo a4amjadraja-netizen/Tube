@@ -45,7 +45,7 @@ data class DeckThemeProfile(
 
 object DeckThemeCatalog {
     val presets: List<DeckThemeProfile> = listOf(
-        DeckThemeProfile("SmartTube TV", 0xFF46BED4L, 0xFF0B1524L, fontScale = 1.12f,
+        DeckThemeProfile("SmartTube TV", 0xFF5B9CFFL, 0xFF10151DL, fontScale = 1.12f,
             cornerRadiusDp = 17, contentGapDp = 13,
             navigationPlacement = DeckNavigationPlacement.SIDE,
             navigationRailWidthDp = 96, navigationHeightDp = 72,
@@ -101,9 +101,9 @@ object DeckThemeCatalog {
             geometry = DeckCardGeometry.ROUNDED, homeLayout = DeckHomeLayout.DISCOVERY_LANES,
             searchStyle = DeckSearchStyle.COLLAPSIBLE, playerChrome = DeckPlayerChrome.CLASSIC,
             subtitle = "Discovery collections · asymmetric feature cards · quick picks"),
-        DeckThemeProfile("Cinema", 0xFFEAC17EL, 0xFF0C0B0BL,
+        DeckThemeProfile("Cinema", 0xFFE50936L, 0xFF090B10L,
             cornerRadiusDp = 8, contentGapDp = 15, fontScale = 1.14f,
-            fontFamily = FontFamily.Serif, navigationHeightDp = 78,
+            fontFamily = FontFamily.Serif, navigationHeightDp = 78, navigationPlacement = DeckNavigationPlacement.TOP,
             geometry = DeckCardGeometry.CINEMA, homeLayout = DeckHomeLayout.CINEMA_ROWS,
             searchStyle = DeckSearchStyle.COLLAPSIBLE, playerChrome = DeckPlayerChrome.CINEMA,
             subtitle = "Editorial serif · rich featured rows · film-first navigation", displayName = "Cinema Premium", surfaceStyle = DeckSurfaceStyle.CINEMATIC),
@@ -113,7 +113,7 @@ object DeckThemeCatalog {
             searchStyle = DeckSearchStyle.COLLAPSIBLE, playerChrome = DeckPlayerChrome.CLASSIC,
             subtitle = "Layered violet-blue surfaces · independent feed columns", displayName = "Aurora Glass", surfaceStyle = DeckSurfaceStyle.AURORA),
         DeckThemeProfile("AMOLED Infinity", 0xFF00D9A6L, 0xFF000000L,
-            cornerRadiusDp = 0, contentGapDp = 8, navigationHeightDp = 60,
+            cornerRadiusDp = 0, contentGapDp = 5, navigationHeightDp = 50, navigationPlacement = DeckNavigationPlacement.TOP,
             geometry = DeckCardGeometry.COMPACT, homeLayout = DeckHomeLayout.OLED_LIBRARY,
             searchStyle = DeckSearchStyle.COMPACT, playerChrome = DeckPlayerChrome.DESKTOP,
             surfaceStyle = DeckSurfaceStyle.OLED, subtitle = "True black · compact library · crisp artwork"),
