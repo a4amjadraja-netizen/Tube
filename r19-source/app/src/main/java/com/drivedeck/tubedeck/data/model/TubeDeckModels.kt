@@ -161,7 +161,9 @@ data class TubeDeckSettings(
     val themeAmbientEnabled: Boolean = true,
     val themeThumbnailRatio: String = "Theme",
     val themeSidebar: String = "Remember",
-    val themeHaptics: Boolean = true
+    val themeHaptics: Boolean = true,
+    val interfaceMode: String = "Standard",
+    val novaIntensity: String = "Balanced"
 )
 
 

@@ -50,18 +50,21 @@ fun TubeDeckTheme(
     lowResource: Boolean = false, car: Boolean = false,
     thumbnailRatio: String = "Theme", sidebar: String = "Remember", haptics: Boolean = true,
     sceneMotion: DeckSceneMotion? = null,
+    interfaceMode: String = "Standard", novaIntensity: String = "Balanced",
     content: @Composable () -> Unit
 ) {
-    val profile = DeckVisualPolicy.profile(DeckThemeCatalog.get(appearancePreset), themeDensity, themeRadiusDp)
+    val nova = interfaceMode == "NOVA"
+    val profile = if (nova) DeckThemeCatalog.nova else DeckVisualPolicy.profile(DeckThemeCatalog.get(appearancePreset), themeDensity, themeRadiusDp)
     val context = LocalContext.current
     val systemDark = isSystemInDarkTheme()
     val lowRam = (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true
-    val visuals = DeckVisualPolicy.visuals(performance, lowRam, car || profile.surfaceStyle == DeckSurfaceStyle.AUTOMOTIVE, lowResource, motion, ambient).copy(thumbnailRatio = thumbnailRatio, sidebar = sidebar, haptics = haptics && !car)
-    val forcedDark = when (appearanceMode) { "System" -> systemDark; "Dark" -> true; "Light" -> false; else -> null }
+    val effectivePerformance = if (nova) NovaPolicy.performance(novaIntensity, lowRam || car || lowResource) else performance
+    val visuals = DeckVisualPolicy.visuals(effectivePerformance, lowRam, car || profile.surfaceStyle == DeckSurfaceStyle.AUTOMOTIVE, lowResource, motion, ambient).copy(thumbnailRatio = if(nova) "Theme" else thumbnailRatio, sidebar = sidebar, haptics = haptics && !car)
+    val forcedDark = if (nova) null else when (appearanceMode) { "System" -> systemDark; "Dark" -> true; "Light" -> false; else -> null }
     val selectedBg = when (forcedDark) {
         true -> if (profile.surfaceStyle == DeckSurfaceStyle.OLED) 0xFF000000L else if (Color(profile.backgroundArgb.toInt()).luminance() < .5f) profile.backgroundArgb else if (profile.name.startsWith("YouTube")) 0xFF0F0F0FL else 0xFF151321L
         false -> if (Color(profile.backgroundArgb.toInt()).luminance() >= .5f) profile.backgroundArgb else if (profile.name.startsWith("YouTube")) 0xFFFFFFFFL else 0xFFF7F6FBL
-        null -> backgroundArgb
+        null -> if(nova) profile.backgroundArgb else backgroundArgb
     }
     // Living-room displays need readable text at a distance; leave phones/cars alone.
     val tvInputMode = isTvLikeNavigationDevice(LocalContext.current)
@@ -72,11 +75,11 @@ fun TubeDeckTheme(
     val dynamicAccent = if (profile.surfaceStyle == DeckSurfaceStyle.EXPRESSIVE &&
         android.os.Build.VERSION.SDK_INT >= 31 && appearanceMode == "System" && accentArgb == profile.accentArgb) {
         (if (systemDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)).primary.toArgb().toLong() and 0xFFFFFFFFL
-    } else accentArgb
+    } else if(nova) profile.accentArgb else accentArgb
     TubeDeckRuntimeStyle.apply(
         backgroundArgb = selectedBg,
         accentArgb = dynamicAccent,
-        textArgb = if (forcedDark == null) textArgb else if (forcedDark) 0xFFF4F4F4L else 0xFF171717L,
+        textArgb = if (nova) profile.textArgb else if (forcedDark == null) textArgb else if (forcedDark) 0xFFF4F4F4L else 0xFF171717L,
         surfaceStyle = profile.surfaceStyle
     )
 

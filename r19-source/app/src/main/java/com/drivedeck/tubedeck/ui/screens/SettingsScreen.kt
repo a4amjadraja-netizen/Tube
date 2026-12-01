@@ -162,6 +162,8 @@ fun SettingsScreen(
             toolbarPlacement = currentSettings.toolbarPlacement
         }
     }
+    var interfaceMode by remember { mutableStateOf(currentSettings.interfaceMode) }
+    var novaIntensity by remember { mutableStateOf(currentSettings.novaIntensity) }
     var appearancePreset by remember { mutableStateOf(currentSettings.appearancePreset) }
     var fontScale by remember { mutableFloatStateOf(currentSettings.fontScale.coerceIn(0.95f, 1.45f)) }
     var themeAccentArgb by remember { mutableLongStateOf(currentSettings.themeAccentArgb) }
@@ -229,6 +231,8 @@ fun SettingsScreen(
                             remoteNextKeyCode = remoteNextKeyCode,
                             remotePreviousKeyCode = remotePreviousKeyCode,
                             toolbarPlacement = toolbarPlacement,
+                            interfaceMode = interfaceMode,
+                            novaIntensity = novaIntensity,
                             appearancePreset = appearancePreset,
                             fontScale = fontScale.coerceIn(0.95f, 1.45f),
                             themeAccentArgb = themeAccentArgb,
@@ -346,6 +350,24 @@ fun SettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            SettingsCard(title = "Interface mode") {
+                Text("Choose a complete experience, not a color theme.", color = TubeDeckTextSecondary)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = interfaceMode == "Standard", onClick = { interfaceMode = "Standard" }, label = { Text("Standard themes") })
+                    FilterChip(selected = interfaceMode == "NOVA", onClick = { interfaceMode = "NOVA"; desktopYoutubeUiEnabled = false }, label = { Text("NOVA") })
+                }
+                if (interfaceMode == "NOVA") {
+                    NovaSettingsPreview()
+                    Text("NOVA intensity", fontWeight = FontWeight.SemiBold)
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("Lite","Balanced","Premium").forEach { level ->
+                            FilterChip(selected = novaIntensity == level, onClick = { novaIntensity = level }, label = { Text(level) })
+                        }
+                    }
+                    Text("Lite minimizes effects. Balanced uses restrained motion; Premium enables richer effects where supported. Low-resource and car devices automatically use Lite.", color = TubeDeckTextSecondary, fontSize = 12.sp)
+                    Text("Standard theme preferences are retained. The same media, downloads, history and quality settings are used in both modes.", color = TubeDeckTextSecondary, fontSize = 12.sp)
+                }
+            }
             SettingsCard(title = "Home layout") {
                 ToggleRow("Relevant", homeSuggestionsEnabled) { homeSuggestionsEnabled = it }
                 ToggleRow("History", homeHistoryEnabled) { homeHistoryEnabled = it }
@@ -370,7 +392,7 @@ fun SettingsScreen(
                 }
             }
 
-            SettingsCard(title = "Theme Studio · Appearance") {
+            if (interfaceMode == "Standard") SettingsCard(title = "Theme Studio · Appearance") {
                 Text("Choose a complete visual experience. Eight featured themes, with additional legacy layouts retained. Changes apply immediately.", color = TubeDeckTextSecondary, fontSize = 13.sp)
                 Text(
                     DeckThemeCatalog.get(appearancePreset).displayName,
@@ -1229,7 +1251,7 @@ private fun ToggleRow(label: String, checked: Boolean, onCheckedChange: (Boolean
 private fun SettingsCard(title: String, content: @Composable ColumnScope.() -> Unit) {
     val profile = LocalDeckThemeProfile.current
     val shape = RoundedCornerShape(profile.cornerRadiusDp.dp)
-    var expanded by rememberSaveable(title) { mutableStateOf(title == "Theme Studio · Appearance" || title == "Home layout" || title == "Video Quality · App-wide") }
+    var expanded by rememberSaveable(title) { mutableStateOf(title == "Theme Studio · Appearance" || title == "Home layout" || title == "Video Quality · App-wide" || title == "Interface mode") }
     val motion = LocalDeckVisuals.current.motion
     val surface = when (profile.homeLayout) {
         DeckHomeLayout.TV_SHELVES -> TubeDeckSurface

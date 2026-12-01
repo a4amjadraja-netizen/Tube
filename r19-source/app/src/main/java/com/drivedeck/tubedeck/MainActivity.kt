@@ -214,6 +214,7 @@ class MainActivity : ComponentActivity() {
                 backgroundArgb = activeAppearance.themeBackgroundArgb,
                 textArgb = activeAppearance.themeTextArgb,
                 appearancePreset = activeAppearance.appearancePreset,
+                interfaceMode = activeAppearance.interfaceMode, novaIntensity = activeAppearance.novaIntensity,
                 appearanceMode = activeAppearance.themeAppearanceMode, themeDensity = activeAppearance.themeDensity,
                 themeRadiusDp = activeAppearance.themeRadiusDp, performance = activeAppearance.themePerformance,
                 motion = activeAppearance.themeMotionEnabled, ambient = activeAppearance.themeAmbientEnabled,
@@ -1404,7 +1405,7 @@ class MainActivity : ComponentActivity() {
                                     onGoogleAccountClick = onGoogleAccountClick,
                                     onPreviewSettings = { previewAppearance = it },
                                     onSaveSettings = {
-                                        if (playingMedia == null && settings.themeMotionEnabled && !settings.lowResourceMode && !settings.xyAutoCompatibilityMode && settings.themePerformance != "Performance" && (it.appearancePreset != settings.appearancePreset || it.themeAppearanceMode != settings.themeAppearanceMode)) sceneMotion.capture(sceneView)
+                                        if (playingMedia == null && settings.themeMotionEnabled && !settings.lowResourceMode && !settings.xyAutoCompatibilityMode && settings.themePerformance != "Performance" && (it.appearancePreset != settings.appearancePreset || it.themeAppearanceMode != settings.themeAppearanceMode || it.interfaceMode != settings.interfaceMode)) sceneMotion.capture(sceneView)
                                         // Auto-saving multiple controls must not erase a pending
                                         // desktop/home navigation preference changed moments ago.
                                         if (it.desktopYoutubeUiEnabled != settings.desktopYoutubeUiEnabled ||

@@ -44,6 +44,13 @@ data class DeckThemeProfile(
 )
 
 object DeckThemeCatalog {
+    // NOVA is an independent interface, intentionally excluded from standard themes.
+    val nova = DeckThemeProfile("NOVA", 0xFFCBF56BL, 0xFF111713L, textArgb = 0xFFF5F7EFL,
+        cornerRadiusDp = 5, contentGapDp = 10, navigationPlacement = DeckNavigationPlacement.SIDE,
+        navigationHeightDp = 58, navigationRailWidthDp = 82, toolbarHeightDp = 46,
+        geometry = DeckCardGeometry.COMPACT, homeLayout = DeckHomeLayout.EXPRESSIVE_DASHBOARD,
+        searchStyle = DeckSearchStyle.COMPACT, playerChrome = DeckPlayerChrome.DESKTOP,
+        surfaceStyle = DeckSurfaceStyle.PLAIN, subtitle = "Independent editorial media workspace")
     val presets: List<DeckThemeProfile> = listOf(
         DeckThemeProfile("SmartTube TV", 0xFF5B9CFFL, 0xFF10151DL, fontScale = 1.12f,
             cornerRadiusDp = 17, contentGapDp = 13,
@@ -152,7 +159,7 @@ object DeckThemeCatalog {
     )
 
     fun get(name: String): DeckThemeProfile =
-        presets.firstOrNull { it.name == (legacyNames[name] ?: name) }
+        if (name == "NOVA") nova else presets.firstOrNull { it.name == (legacyNames[name] ?: name) }
             ?: presets.last { it.name == "Glass Midnight" }
 }
 

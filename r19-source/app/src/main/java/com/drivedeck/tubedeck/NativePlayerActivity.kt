@@ -236,6 +236,7 @@ class NativePlayerActivity : ComponentActivity() {
                 backgroundArgb = settings.themeBackgroundArgb,
                 textArgb = settings.themeTextArgb,
                 appearancePreset = settings.appearancePreset,
+                interfaceMode = settings.interfaceMode, novaIntensity = settings.novaIntensity,
                 appearanceMode = settings.themeAppearanceMode, themeDensity = settings.themeDensity,
                 themeRadiusDp = settings.themeRadiusDp, performance = settings.themePerformance,
                 motion = settings.themeMotionEnabled, ambient = settings.themeAmbientEnabled,
