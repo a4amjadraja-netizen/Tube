@@ -9,6 +9,7 @@ data class ThemeWatchControls(val recommendations: RecommendationLayout, val que
     val searchQueue: Boolean, val thumbnailRadiusDp: Int, val gridMinDp: Int)
 object ThemeWatchPolicy {
     fun controls(name: String): ThemeWatchControls = when (name) {
+        "NOVA" -> ThemeWatchControls(RecommendationLayout.GRID, QueueCardLayout.METADATA, true, 5, 155)
         "SmartTube TV" -> ThemeWatchControls(RecommendationLayout.ARTWORK, QueueCardLayout.ARTWORK, false, 12, 148)
         "YouTube Classic" -> ThemeWatchControls(RecommendationLayout.ROWS, QueueCardLayout.NUMBERED, true, 8, 140)
         "YouTube Desktop" -> ThemeWatchControls(RecommendationLayout.ROWS, QueueCardLayout.NUMBERED, true, 8, 150)
@@ -40,6 +41,7 @@ data class WatchPresentation(val heading: String, val sideFraction: Float, val c
     val portraitPlayerRatio: Float, val panelGapDp: Int, val thumbnailDp: Int)
 object WatchPresentations {
     fun forTheme(name: String): WatchPresentation = when (name) {
+        "NOVA" -> WatchPresentation("Explore", .38f, WatchCardStyle.ROW, 16f/9f, 12, 128)
         "SmartTube TV" -> WatchPresentation("Up next", .38f, WatchCardStyle.ARTWORK, 16f/9f, 12, 148)
         "YouTube Classic" -> WatchPresentation("Up next", .34f, WatchCardStyle.ROW, 16f/9f, 8, 120)
         "YouTube Desktop" -> WatchPresentation("Up next", .34f, WatchCardStyle.ROW, 16f/9f, 8, 168)

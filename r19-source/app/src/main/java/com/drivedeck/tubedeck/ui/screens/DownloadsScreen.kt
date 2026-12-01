@@ -73,6 +73,7 @@ fun DownloadsScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val nova = LocalDeckThemeProfile.current.name == "NOVA"
     var selectedTab by rememberSaveable { mutableIntStateOf(initialTab) }
     var customUrl by rememberSaveable { mutableStateOf("") }
     var filterType by rememberSaveable { mutableStateOf("All") }
@@ -143,7 +144,7 @@ fun DownloadsScreen(
                     ) {
                         Icon(Icons.Default.DownloadForOffline, contentDescription = null, tint = TubeDeckAccentCyan)
                         Text(
-                            "Downloads",
+                            if(nova) "N / Transfer studio" else "Downloads",
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
                             color = TubeDeckTextPrimary,
@@ -167,6 +168,16 @@ fun DownloadsScreen(
                     }
                 }
 
+                if(nova && !landscapeVault) {
+                    Row(Modifier.fillMaxWidth().padding(vertical=5.dp),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                        listOf("LIBRARY" to offlineMediaList.size,"QUEUE" to pendingQueue.size,"ACTIVITY" to downloadHistory.size).forEachIndexed { index,(label,count) ->
+                            Column(Modifier.weight(1f).background(TubeDeckSurfaceVariant,RoundedCornerShape(4.dp)).clickable { selectedTab=index; selectedFileIds=emptySet(); selectedTaskIds=emptySet() }.padding(7.dp)) {
+                                Text(label,fontFamily=androidx.compose.ui.text.font.FontFamily.Monospace,color=TubeDeckTextSecondary,fontSize=10.sp)
+                                Text(count.toString(),fontSize=22.sp,fontWeight=FontWeight.Bold,color=TubeDeckAccentCyan)
+                            }
+                        }
+                    }
+                }
                 Spacer(modifier = Modifier.height(if (landscapeVault) 0.dp else 4.dp))
 
                 ScrollableTabRow(

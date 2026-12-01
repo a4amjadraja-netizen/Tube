@@ -667,6 +667,7 @@ fun NativeExoPlayer(
     // accessibility/size preference; never compromise transport actions.
     // Each featured theme gets a different control rhythm and silhouette.
     val chromeScale = when (playerTheme.name) {
+        "NOVA" -> 1.09f
         "YouTube Classic" -> 1.00f
         "YouTube Desktop" -> .86f
         "SmartTube TV" -> 1.30f
@@ -687,6 +688,7 @@ fun NativeExoPlayer(
     val controllerIconSize = (21f * controllerScale).coerceIn(22f,33f).dp
     val controllerFontSize = (12f * controllerScale).coerceIn(13f,19f).sp
     val controllerGap = (when(playerTheme.name) {
+        "NOVA" -> 5f
         "YouTube Desktop","AMOLED Infinity" -> 2f
         "SmartTube TV","DriveDeck Automotive Pro" -> 9f
         "Cinema","Material Expressive" -> 7f
@@ -694,6 +696,7 @@ fun NativeExoPlayer(
         else -> 4f
     } * controllerScale).dp
     val transportShape = when(playerTheme.name) {
+        "NOVA" -> RoundedCornerShape(4.dp)
         "YouTube Desktop" -> RoundedCornerShape(6.dp)
         "AMOLED Infinity" -> RoundedCornerShape(2.dp)
         "DriveDeck Automotive Pro" -> RoundedCornerShape(12.dp)
@@ -703,6 +706,7 @@ fun NativeExoPlayer(
         else -> CircleShape
     }
     val controlScrim = when(playerTheme.name) {
+        "NOVA" -> .46f
         "YouTube Desktop" -> .22f
         "AMOLED Infinity" -> .18f
         "SmartTube TV" -> .52f
@@ -4734,7 +4738,12 @@ private fun PortraitCompanionPanel(
     fun closeDetails() { showDescription = false; if (showComments) onToggleComments() }
     fun selectSection(destination: WatchSection) { requestedSection = destination.name; closeDetails() }
     val desktopWatch = LocalDeckThemeProfile.current.name == "YouTube Desktop"
+    val novaWatch = LocalDeckThemeProfile.current.name == "NOVA"
     Column(modifier = (if (ambientTint != null) modifier.background(Brush.verticalGradient(listOf(ambientTint, TubeDeckBackground))) else if (desktopWatch) modifier.background(TubeDeckBackground) else modifier.deckBackdrop()).imePadding()) {
+        if(novaWatch) Row(Modifier.fillMaxWidth().background(Color(0xFF1E2821)).padding(horizontal=8.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
+            Text("N / WATCH DESK",fontFamily=FontFamily.Monospace,fontWeight=FontWeight.Bold,fontSize=11.sp,color=TubeDeckAccentCyan,modifier=Modifier.weight(1f))
+            Text(if(sidePanel) "WORKSPACE" else "CONTEXT",fontFamily=FontFamily.Monospace,fontSize=10.sp,color=TubeDeckTextSecondary)
+        }
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 2.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(if (titleShownBelowPlayer) "Watch queue" else displayTitle, color = TubeDeckTextPrimary, fontWeight = FontWeight.SemiBold,
@@ -4783,7 +4792,16 @@ private fun PortraitCompanionPanel(
                 }
             }
         }
-        if (desktopWatch && !shortPanel) {
+        if (novaWatch && !shortPanel) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=6.dp,vertical=3.dp),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                DesktopWatchAction("Queue",Icons.Default.QueueMusic,!showDescription && !showComments) { closeDetails() }
+                DesktopWatchAction("Details / chapters",Icons.Default.Description,showDescription) { showDescription = !showDescription; if(showDescription && showComments) onToggleComments() }
+                if(commentsAvailable) DesktopWatchAction("Discuss",Icons.Default.Comment,showComments) { showDescription=false;onToggleComments() }
+                onDownloadVideo?.let { DesktopWatchAction("Save",Icons.Default.Download,action=it) }
+                onDownloadPlaylist?.let { DesktopWatchAction("Collection",Icons.Default.PlaylistAdd,action=it) }
+                DesktopWatchAction("Full stage",Icons.Default.Fullscreen,action=onFullscreen)
+            }
+        } else if (desktopWatch && !shortPanel) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (commentsAvailable) {
                     DesktopWatchAction("Comments", Icons.Default.Comment, showComments) { showDescription = false; onToggleComments() }

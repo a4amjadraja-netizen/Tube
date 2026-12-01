@@ -66,7 +66,7 @@ class BlackoutInstrumentation : Instrumentation() {
      * This checks rendering and navigation; it is not a reference-image parity test. */
     private fun verifyThemeMatrix() {
         val names = listOf("YouTube Classic", "YouTube Desktop", "SmartTube TV", "Cinema", "Glass Midnight",
-            "AMOLED Infinity", "Material Expressive", "DriveDeck Automotive Pro")
+            "AMOLED Infinity", "Material Expressive", "DriveDeck Automotive Pro", "NOVA")
         val original = repository.settings.value
         val output = File(checkNotNull(targetContext.getExternalFilesDir(null)), "r19-visual").apply { mkdirs() }
         val monitor = addMonitor(MainActivity::class.java.name, null, false)
@@ -90,12 +90,13 @@ class BlackoutInstrumentation : Instrumentation() {
                 val profile = com.drivedeck.tubedeck.ui.theme.DeckThemeCatalog.get(name)
                 onMain {
                     repository.updateSettings(repository.settings.value.copy(
-                        appearancePreset = profile.name, themeAccentArgb = profile.accentArgb,
+                        interfaceMode = if(name == "NOVA") "NOVA" else "Standard", novaIntensity = "Balanced",
+                        appearancePreset = if(name == "NOVA") original.appearancePreset else profile.name, themeAccentArgb = profile.accentArgb,
                         themeBackgroundArgb = profile.backgroundArgb, themeTextArgb = profile.textArgb,
                         themeAppearanceMode = "Preset", desktopYoutubeUiEnabled = false,
                         themeMotionEnabled = true, xyAutoCompatibilityMode = false, lowResourceMode = false))
                 }
-                await("saved theme $name") { repository.settings.value.appearancePreset == profile.name }
+                await("saved theme $name") { if(name == "NOVA") repository.settings.value.interfaceMode == "NOVA" else repository.settings.value.appearancePreset == profile.name && repository.settings.value.interfaceMode == "Standard" }
                 for ((orientation,label) in listOf(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT to "portrait",
                     ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE to "landscape")) {
                     onMain { activity.requestedOrientation = orientation }

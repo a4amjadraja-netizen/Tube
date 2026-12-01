@@ -350,6 +350,10 @@ fun SettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            if(interfaceMode == "NOVA") {
+                Text("N / CONTROL CENTER",fontFamily=androidx.compose.ui.text.font.FontFamily.Monospace,fontSize=12.sp,letterSpacing=2.sp,color=TubeDeckAccentCyan)
+                Text("Configure your workspace",fontSize=25.sp,fontWeight=FontWeight.Bold,color=TubeDeckTextPrimary)
+            }
             SettingsCard(title = "Interface mode") {
                 Text("Choose a complete experience, not a color theme.", color = TubeDeckTextSecondary)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

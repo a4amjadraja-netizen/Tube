@@ -40,6 +40,10 @@ fun TubeDeckBottomBar(
     modifier: Modifier = Modifier
 ) {
     val profile = LocalDeckThemeProfile.current
+    if(profile.name == "NOVA") {
+        NovaCommandDock(currentScreen,activeDownloadCount,onNavigate, false,toolbarPlacement,onToolbarPlacementChange, modifier)
+        return
+    }
     val floating = profile.surfaceStyle == DeckSurfaceStyle.AURORA && placement == DeckNavigationPlacement.BOTTOM && LocalDeckVisuals.current.performance != "Performance"
     val dockShape = if (floating) RoundedCornerShape(24.dp) else RoundedCornerShape(0.dp)
     Surface(
@@ -274,6 +278,10 @@ fun TubeDeckSideRail(
     modifier: Modifier = Modifier
 ) {
     val profile = LocalDeckThemeProfile.current
+    if(profile.name == "NOVA") {
+        NovaCommandDock(currentScreen,activeDownloadCount,onNavigate, true,toolbarPlacement,onToolbarPlacementChange,modifier)
+        return
+    }
     val destinations = listOf(
         Triple(ActiveScreen.HOME, "Home", Icons.Default.Home),
         Triple(ActiveScreen.MIXES, "Mixes", Icons.Default.Subscriptions),
@@ -410,6 +418,44 @@ private fun DesktopNavigationRail(current: ActiveScreen, downloads: Int, navigat
             @Composable fun Label() { Text(label, color = TubeDeckTextPrimary, fontSize = if (wide) 14.sp else 10.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1) }
             if (wide) Row(item, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { NavIcon(); Label() }
             else Column(item, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) { NavIcon(); Label() }
+        }
+    }
+}
+
+
+/** NOVA command switchboard: small index tabs, contextual transfer count and active marker. */
+@Composable
+private fun NovaCommandDock(current: ActiveScreen, downloads: Int, navigate: (ActiveScreen)->Unit,
+    vertical: Boolean, placement: String, changePlacement: (String)->Unit, modifier: Modifier) {
+    val commands = listOf(
+        Triple(ActiveScreen.HOME,"Orbit",Icons.Default.Dashboard),
+        Triple(ActiveScreen.MIXES,"Collect",Icons.Default.QueueMusic),
+        Triple(ActiveScreen.DOWNLOADS,if(downloads>0) "Files $downloads" else "Files",Icons.Default.Download),
+        Triple(ActiveScreen.SETTINGS,"Control",Icons.Default.Tune))
+    @Composable fun Command(screen:ActiveScreen,label:String,icon:ImageVector,m:Modifier) {
+        val active = current == screen || (screen == ActiveScreen.DOWNLOADS && current == ActiveScreen.OFFLINE_VAULT)
+        Column(m.clip(RoundedCornerShape(4.dp)).tvInputHighlight().clickable{navigate(screen)}
+            .background(if(active) Color(0xFFCBF56B) else Color.Transparent).heightIn(min=48.dp).padding(5.dp),
+            horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+            val fg=if(active) Color(0xFF111713) else TubeDeckTextPrimary
+            Icon(icon,label,tint=fg,modifier=Modifier.size(21.dp))
+            Text(label,color=fg,fontSize=10.sp,fontWeight=FontWeight.Medium,maxLines=1)
+        }
+    }
+    if(vertical) {
+        Column(modifier.width(82.dp).fillMaxHeight().background(Color(0xFF1E2821))
+            .verticalScroll(rememberScrollState()).padding(6.dp),horizontalAlignment=Alignment.CenterHorizontally,
+            verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            Text("N /",fontSize=24.sp,color=Color(0xFFCBF56B),fontWeight=FontWeight.Bold)
+            commands.forEach { (screen,label,icon)->Command(screen,label,icon,Modifier.fillMaxWidth()) }
+            ToolbarPlacementChooser(placement,changePlacement,Modifier.size(44.dp))
+        }
+    } else {
+        Row(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=8.dp,vertical=4.dp)
+            .clip(RoundedCornerShape(7.dp)).background(Color(0xFF1E2821)).border(1.dp,Color(0xFF38453A),RoundedCornerShape(7.dp)).padding(5.dp),
+            horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically) {
+            commands.forEach { (screen,label,icon)->Command(screen,label,icon,Modifier.weight(1f)) }
+            ToolbarPlacementChooser(placement,changePlacement,Modifier.size(42.dp))
         }
     }
 }
