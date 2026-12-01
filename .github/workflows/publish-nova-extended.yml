@@ -32,6 +32,16 @@ jobs:
           run-id: '46675830709'
           github-token: ${{ github.token }}
           path: dist
+      - name: Verify files and prepare source
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          git archive --format=zip --output="$PWD/dist/MyTube-R20-Multi-Interface-Source.zip" "$SOURCE_SHA:r19-source"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyTube-R20-complete-package
+          path: dist/
+          if-no-files-found: error
       - name: Verify files and publish immutable candidate
         run: |
           set -euo pipefail
@@ -43,5 +53,11 @@ jobs:
             echo "Candidate already published; refusing to overwrite."
             exit 0
           fi
-          gh release create "$TAG" --target "$SOURCE_SHA" --prerelease --title "MyTube R20 Multi-Interface (bfa0e17)" --notes "Verified ARM64 and Universal debug-signed candidate APKs from build 46675830709. Source archive included. Emulator visual workflow passed. Physical XY AUTO performance remains unverified. Signing certificate may differ from prior builds; back up data before any uninstall. R18 release unchanged." dist/app-arm64-debug.apk dist/app-universal-debug.apk dist/SHA256SUMS.txt dist/MyTube-R20-Multi-Interface-Source.zip
+          # Create the exact immutable tag separately; release creation then needs no implicit tag write.
+          if ! git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            git tag "$TAG" "$SOURCE_SHA"
+            git push origin "refs/tags/$TAG"
+          fi
+          test "$(git ls-remote --tags origin "refs/tags/$TAG" | cut -f1)" = "$SOURCE_SHA"
+          gh release create "$TAG" --verify-tag --prerelease --title "MyTube R20 Multi-Interface (bfa0e17)" --notes "Verified ARM64 and Universal debug-signed candidate APKs from build 46675830709. Source archive included. Emulator visual workflow passed. Physical XY AUTO performance remains unverified. Signing certificate may differ from prior builds; back up data before any uninstall. R18 release unchanged." dist/app-arm64-debug.apk dist/app-universal-debug.apk dist/SHA256SUMS.txt dist/MyTube-R20-Multi-Interface-Source.zip
           gh release view "$TAG" --json url,assets
