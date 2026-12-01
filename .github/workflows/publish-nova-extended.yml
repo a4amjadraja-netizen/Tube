@@ -1,4 +1,4 @@
-name: Publish verified NOVA Extended candidate
+name: Publish verified R20 Multi-Interface candidate
 on:
   push:
     branches: [r19-premium-overhaul]
@@ -13,22 +13,23 @@ jobs:
     timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
-      SOURCE_SHA: f6c065bb0ed89b4e0cd82a2aa907fcdb269fa689
-      RUN_ID: '46662322278'
-      TAG: mytube-v2.1.9-r19-nova-extended-f6c065b
+      SOURCE_SHA: bfa0e173e626b3d46627aedf76c213f830a55e34
+      RUN_ID: '46675830709'
+      TAG: mytube-r20-multi-interface-bfa0e17
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: f6c065bb0ed89b4e0cd82a2aa907fcdb269fa689
+          ref: bfa0e173e626b3d46627aedf76c213f830a55e34
       - name: Confirm exact successful APK build
         run: |
           set -euo pipefail
           test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID --jq .head_sha)" = "$SOURCE_SHA"
           gh api repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs --jq '.jobs[] | select(.name=="build") | .conclusion' | grep -qx success
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs --jq '.jobs[] | select(.name=="emulator-visual") | .conclusion' | grep -qx success
       - uses: actions/download-artifact@v4
         with:
           name: MyTube-R19-candidate-APKs
-          run-id: '46662322278'
+          run-id: '46675830709'
           github-token: ${{ github.token }}
           path: dist
       - name: Verify files and publish immutable candidate
@@ -37,10 +38,10 @@ jobs:
           (cd dist && sha256sum -c SHA256SUMS.txt)
           test -s dist/app-arm64-debug.apk
           test -s dist/app-universal-debug.apk
-          git archive --format=zip --output="$PWD/dist/MyTube-R19-NOVA-Extended-Source.zip" "$SOURCE_SHA:r19-source"
+          git archive --format=zip --output="$PWD/dist/MyTube-R20-Multi-Interface-Source.zip" "$SOURCE_SHA:r19-source"
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Candidate already published; refusing to overwrite."
             exit 0
           fi
-          gh release create "$TAG" --target "$SOURCE_SHA" --prerelease --title "MyTube R19 NOVA Extended (f6c065b)" --notes "Verified ARM64 and Universal debug-signed candidate APKs from build 46662322278. Source archive included. Emulator and physical-device acceptance are separate from build verification. Signing certificate may differ from prior builds; back up data before any uninstall. R18 release unchanged." dist/app-arm64-debug.apk dist/app-universal-debug.apk dist/SHA256SUMS.txt dist/MyTube-R19-NOVA-Extended-Source.zip
+          gh release create "$TAG" --target "$SOURCE_SHA" --prerelease --title "MyTube R20 Multi-Interface (bfa0e17)" --notes "Verified ARM64 and Universal debug-signed candidate APKs from build 46675830709. Source archive included. Emulator visual workflow passed. Physical XY AUTO performance remains unverified. Signing certificate may differ from prior builds; back up data before any uninstall. R18 release unchanged." dist/app-arm64-debug.apk dist/app-universal-debug.apk dist/SHA256SUMS.txt dist/MyTube-R20-Multi-Interface-Source.zip
           gh release view "$TAG" --json url,assets
