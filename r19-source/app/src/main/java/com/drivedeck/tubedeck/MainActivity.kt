@@ -1457,7 +1457,12 @@ class MainActivity : ComponentActivity() {
                                 else -> Alignment.TopStart
                             }
                             val miniWidth = (maxWidth * miniWidthFraction).coerceAtLeast(minOf(180.dp, maxWidth)).coerceAtMost(minOf(340.dp, maxWidth))
-                            Column(Modifier.then(if (compact) Modifier.align(miniAlignment).padding(6.dp).width(miniWidth).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surface) else Modifier.fillMaxSize())) {
+                            val motion = com.drivedeck.tubedeck.ui.theme.LocalDeckVisuals.current.motion
+                            val miniRadius = com.drivedeck.tubedeck.ui.theme.LocalDeckThemeProfile.current.cornerRadiusDp.dp
+                            val animatedWidth by androidx.compose.animation.core.animateDpAsState(
+                                targetValue = if (compact) miniWidth else maxWidth,
+                                animationSpec = if (motion && !isPipMode) androidx.compose.animation.core.tween(220) else androidx.compose.animation.core.snap(), label = "mini-player width")
+                            Column(Modifier.then(if (compact) Modifier.align(miniAlignment).padding(6.dp).width(animatedWidth).clip(RoundedCornerShape(miniRadius)).background(MaterialTheme.colorScheme.surface) else Modifier.fillMaxSize())) {
                                 Box(if (compact) Modifier.fillMaxWidth().aspectRatio(16f / 9f) else Modifier.weight(1f).fillMaxWidth()) {
                                 playingMedia?.let { media ->
                                     key(media.id) {

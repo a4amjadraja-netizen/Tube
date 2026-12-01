@@ -39,6 +39,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -1732,7 +1734,9 @@ private fun VideoTileCard(
     modifier: Modifier = Modifier
 ) {
     val profile = LocalDeckThemeProfile.current
-    Column(modifier = modifier.tvInputHighlight(RoundedCornerShape(profile.cornerRadiusDp.dp)).clickable(onClick = onClick)) {
+    val haptic = LocalHapticFeedback.current
+    val feedback = LocalDeckVisuals.current.haptics
+    Column(modifier = modifier.tvInputHighlight(RoundedCornerShape(profile.cornerRadiusDp.dp)).clickable { if (feedback) haptic.performHapticFeedback(HapticFeedbackType.LongPress); onClick() }) {
         VideoThumbnail(
             video = video,
             modifier = Modifier.fillMaxWidth().aspectRatio(deckThumbnailRatio())

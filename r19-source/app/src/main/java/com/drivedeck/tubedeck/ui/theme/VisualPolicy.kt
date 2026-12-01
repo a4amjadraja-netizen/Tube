@@ -1,5 +1,11 @@
 package com.drivedeck.tubedeck.ui.theme
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.animation.core.*
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
@@ -82,4 +88,28 @@ fun Modifier.deckBackdrop(): Modifier {
     val strength = if (visuals.performance == "Premium") .17f else .08f
     fun blend(a: Color,b: Color,t: Float) = Color(a.red+(b.red-a.red)*t,a.green+(b.green-a.green)*t,a.blue+(b.blue-a.blue)*t)
     return background(Brush.verticalGradient(listOf(blend(bg, TubeDeckAccentCyan, strength), bg, blend(bg, if (bg.luminance() < .5f) Color(0xFF536FE5) else Color(0xFFF6B8D3), strength*.6f))))
+}
+
+// Blur only the decorative artwork layer; text and playback remain sharp.
+@Composable
+fun AuroraAtmosphere(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    val visuals = LocalDeckVisuals.current
+    val radius = DeckVisualPolicy.blurRadius(visuals.performance, android.os.Build.VERSION.SDK_INT)
+    val base = TubeDeckBackground
+    val accent = TubeDeckAccentCyan
+    val phase = if (visuals.motion && visuals.ambient && visuals.performance == "Premium") {
+        val transition = rememberInfiniteTransition(label = "aurora")
+        val value by transition.animateFloat(initialValue=.08f,targetValue=.18f,
+            animationSpec=infiniteRepeatable(tween(3600),RepeatMode.Reverse),label="aurora glow")
+        value
+    } else .10f
+    Box(modifier.background(base)) {
+        if (visuals.ambient && visuals.performance != "Performance") {
+            Box(Modifier.matchParentSize().then(if(radius>0) Modifier.blur(radius.dp) else Modifier)
+                .background(Brush.verticalGradient(listOf(
+                    androidx.compose.ui.graphics.lerp(base,accent,phase),base,
+                    androidx.compose.ui.graphics.lerp(base,Color(0xFF677EE8),phase)))))
+        }
+        content()
+    }
 }

@@ -396,7 +396,10 @@ fun SettingsScreen(
                     Column(Modifier.fillMaxWidth().padding(12.dp)) {
                         Text("LIVE PREVIEW", color = TubeDeckActionText, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Text(studioProfile.displayName, color = TubeDeckTextPrimary, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                        ThemeLayoutPreview(studioProfile.copy(accentArgb = themeAccentArgb, backgroundArgb = TubeDeckBackground.toArgb().toLong() and 0xFFFFFFFFL, textArgb = TubeDeckTextPrimary.toArgb().toLong() and 0xFFFFFFFFL), expanded = true)
+                        val preview = studioProfile.copy(accentArgb = themeAccentArgb, backgroundArgb = TubeDeckBackground.toArgb().toLong() and 0xFFFFFFFFL, textArgb = TubeDeckTextPrimary.toArgb().toLong() and 0xFFFFFFFFL)
+                        if (studioProfile.surfaceStyle == DeckSurfaceStyle.AURORA) {
+                            AuroraAtmosphere(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).padding(6.dp)) { ThemeLayoutPreview(preview, expanded = true) }
+                        } else ThemeLayoutPreview(preview, expanded = true)
                     }
                 }
                 TextButton(onClick = { showLegacyThemes = !showLegacyThemes }) { Text(if (showLegacyThemes) "Show featured themes only" else "Show all themes") }

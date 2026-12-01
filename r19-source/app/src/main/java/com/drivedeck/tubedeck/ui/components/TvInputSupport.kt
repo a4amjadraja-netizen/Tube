@@ -6,7 +6,11 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.view.InputDevice
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.snap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.core.tween
 import com.drivedeck.tubedeck.ui.theme.LocalDeckVisuals
 import androidx.compose.foundation.border
@@ -71,7 +75,12 @@ fun Modifier.tvInputHighlight(shape: Shape = RoundedCornerShape(12.dp)): Modifie
         else -> Color.Transparent
     }
     val color by animateColorAsState(targetColor, animationSpec = if (LocalDeckVisuals.current.motion) tween(140) else snap(), label = "focus ring")
-    this
+    val visuals = LocalDeckVisuals.current
+    val context = LocalContext.current
+    val tv = remember(context) { isTvLikeNavigationDevice(context) }
+    val scale by animateFloatAsState(if (tv && focused && visuals.motion) 1.025f else 1f,
+        animationSpec = if (visuals.motion) spring(stiffness = 650f) else snap(), label = "remote focus scale")
+    this.graphicsLayer { scaleX = scale; scaleY = scale }
         .onFocusChanged { focused = it.isFocused }
         .hoverable(hoverSource)
         .border(if (focused) 3.dp else 2.dp, color, shape)

@@ -7,6 +7,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -116,7 +121,9 @@ internal fun DesktopHome(
         val deckProfile = LocalDeckThemeProfile.current
         val viewport = DeckVisualPolicy.viewport(maxWidth.value.toInt(), maxHeight.value.toInt(), false, deckProfile.surfaceStyle == DeckSurfaceStyle.AUTOMOTIVE)
         val gap = DeckVisualPolicy.cardGap(deckProfile, viewport).dp
-        val inline = !mobile && SearchLayoutPolicy.inlineDesktopSearch(viewportWidth.value.toInt())
+        val motion = LocalDeckVisuals.current.motion
+        val compactHeader by remember(gridState, searching) { derivedStateOf { !searching && (gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 120) } }
+        val inline = !mobile && !compactHeader && SearchLayoutPolicy.inlineDesktopSearch(viewportWidth.value.toInt())
         val columns = if (mobile) YouTubeHomeLayoutPolicy.mobileColumns(viewportWidth.value.toInt()) else DesktopLayoutPolicy.columns(viewportWidth.value.toInt())
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -153,13 +160,15 @@ internal fun DesktopHome(
                         Text("All results & filters", fontSize = 12.sp)
                     }
                 }
-            } else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            } else AnimatedVisibility(visible = !compactHeader, enter = if (motion) expandVertically() else EnterTransition.None, exit = if (motion) shrinkVertically() else ExitTransition.None) {
+              Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 categories.forEach { name ->
                     val selected = name == active
                     Surface(color = if (selected) TubeDeckTextPrimary else TubeDeckSurfaceVariant, shape = RoundedCornerShape(8.dp), modifier = Modifier.tvInputHighlight(RoundedCornerShape(8.dp)).clickable { category = name }) {
                         Text(if (name == "Relevant") "Recommended" else name, color = if (selected) TubeDeckBackground else TubeDeckTextPrimary, fontWeight = FontWeight.Medium, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp))
                     }
                 }
+            }
             }
             if (!searching && active == "Offline") {
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {

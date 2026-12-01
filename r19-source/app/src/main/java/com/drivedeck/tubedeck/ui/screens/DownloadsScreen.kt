@@ -1,6 +1,9 @@
 package com.drivedeck.tubedeck.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -823,7 +826,9 @@ fun QueueTaskCard(
             )
             task.errorMessage?.let { Text(it, fontSize = 11.sp, color = TubeDeckError) }
             if (task.totalBytes > 0) {
-                LinearProgressIndicator(progress = { task.progress }, modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape), color = TubeDeckAccentCyan, trackColor = TubeDeckBackground)
+                val motion = LocalDeckVisuals.current.motion
+                val animatedProgress by animateFloatAsState(task.progress.coerceIn(0f,1f), animationSpec = if (motion) tween(300) else snap(), label = "download progress")
+                LinearProgressIndicator(progress = { animatedProgress }, modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape), color = TubeDeckAccentCyan, trackColor = TubeDeckBackground)
             } else if (task.status == TaskStatus.DOWNLOADING) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth().height(4.dp))
             }
