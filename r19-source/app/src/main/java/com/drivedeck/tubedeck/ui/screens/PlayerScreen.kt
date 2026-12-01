@@ -2056,10 +2056,10 @@ fun NativeExoPlayer(
         }
     }
 
-    LaunchedEffect(controlsVisible, autoHideControls, tvControlsFocused) {
+    LaunchedEffect(controlsVisible, autoHideControls, tvControlsFocused, playerTheme.name) {
         // Do not hide TV controls while a remote or keyboard has focus inside them.
         if (controlsVisible && autoHideControls && !tvControlsFocused) {
-            delay(4200)
+            delay(ThemePlayerIdentities.hideDelayMs(playerTheme.name))
             if (!tvControlsFocused) controlsVisible = false
         }
     }
@@ -2812,59 +2812,11 @@ fun NativeExoPlayer(
                     }
 
                     if (firstFrameRendered && !dockTransport && (!isDesktopWatch || tvNavigation)) {
-                        val currentVideoId = YoutubeUrls.videoId(media.mediaUri).orEmpty()
-                        val suggestedNext = resolved?.relatedVideos
-                            ?.firstOrNull { it.videoId.isNotBlank() && it.videoId != currentVideoId }
-
-                        Row(
-                            Modifier.align(Alignment.Center)
-                                .offset(y = centerPlayYOffset),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(if (compactPortrait) 12.dp else 20.dp)
-                        ) {
-                            IconButton(
-                                onClick = { onPreviousItem?.invoke() },
-                                enabled = onPreviousItem != null,
-                                modifier = Modifier.size(if (compactPortrait) 44.dp else 50.dp).tvInputHighlight(CircleShape)
-                            ) {
-                                Icon(
-                                    Icons.Default.SkipPrevious,
-                                    "Previous video",
-                                    tint = if (onPreviousItem != null) Color.White else Color.White.copy(alpha = .28f),
-                                    modifier = Modifier.size(if (compactPortrait) 34.dp else 40.dp)
-                                )
-                            }
-
-                            Surface(
-                                onClick = { if (isPlaying) exoPlayer.pause() else exoPlayer.play() },
-                                shape = transportShape,
-                                color = transportColor,
-                                modifier = Modifier.focusRequester(tvPlayPauseFocus).size(centerControlDiameter).tvInputHighlight(transportShape)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                        "Play/Pause",
-                                        tint = bestReadableText(transportColor),
-                                        modifier = Modifier.size(if (compactPortrait) 30.dp else 34.dp)
-                                    )
-                                }
-                            }
-
-                            val nextEnabled = sharedNextAction != null
-                            IconButton(
-                                onClick = { dispatchNextKey() },
-                                enabled = nextEnabled,
-                                modifier = Modifier.size(if (compactPortrait) 44.dp else 50.dp).tvInputHighlight(CircleShape)
-                            ) {
-                                Icon(
-                                    Icons.Default.SkipNext,
-                                    "Next video",
-                                    tint = if (nextEnabled) Color.White else Color.White.copy(alpha = .28f),
-                                    modifier = Modifier.size(if (compactPortrait) 34.dp else 40.dp)
-                                )
-                            }
-                        }
+                        DistinctPlayerTransport(name=playerTheme.name,playing=isPlaying,canPrevious=onPreviousItem!=null,canNext=sharedNextAction!=null,compact=compactPortrait,
+                            elapsed=formatDuration(currentPosition),total=formatDuration(duration),
+                            toggle={if(isPlaying)exoPlayer.pause() else exoPlayer.play();controlsVisible=true},previous={onPreviousItem?.invoke()},next={dispatchNextKey()},
+                            backTen={exoPlayer.seekTo((exoPlayer.currentPosition-10_000L).coerceAtLeast(0L))},forwardTen={exoPlayer.seekTo((exoPlayer.currentPosition+10_000L).coerceAtMost(duration.coerceAtLeast(0L)))},
+                            focus=tvPlayPauseFocus,modifier=Modifier.align(Alignment.Center).offset(y=centerPlayYOffset))
                     }
 
                     Column(
@@ -2938,16 +2890,12 @@ fun NativeExoPlayer(
                             Spacer(Modifier.weight(1f))
                             Text(formatDuration(duration), color = Color.White.copy(alpha = .75f), fontSize = 9.sp)
                         }
-                        if(dockTransport) Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)) {
-                            IconButton(onClick={onPreviousItem?.invoke()},enabled=onPreviousItem!=null,modifier=Modifier.size(controllerHeight)){Icon(Icons.Default.SkipPrevious,"Previous video",tint=Color.White)}
-                            Surface(onClick={if(isPlaying)exoPlayer.pause() else exoPlayer.play();controlsVisible=true},shape=transportShape,color=transportColor,modifier=Modifier.focusRequester(tvPlayPauseFocus).size(controllerHeight).tvInputHighlight(transportShape)) {
-                                Box(contentAlignment=Alignment.Center){Icon(if(isPlaying)Icons.Default.Pause else Icons.Default.PlayArrow,"Play/Pause",tint=bestReadableText(transportColor),modifier=Modifier.size(controllerIconSize))}
-                            }
-                            IconButton(onClick={dispatchNextKey()},enabled=sharedNextAction!=null,modifier=Modifier.size(controllerHeight)){Icon(Icons.Default.SkipNext,"Next video",tint=Color.White)}
-                            Column(Modifier.weight(1f)) {
-                                if(!compactPortrait && playerIdentity.label.isNotBlank())Text(playerIdentity.label,color=TubeDeckAccentCyan,fontSize=9.sp,maxLines=1)
-                                Text("${formatDuration(currentPosition)} / ${formatDuration(duration)}",color=Color.White,fontSize=11.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
-                            }
+                        if(dockTransport) {
+                            DistinctPlayerTransport(name=playerTheme.name,playing=isPlaying,canPrevious=onPreviousItem!=null,canNext=sharedNextAction!=null,compact=compactPortrait,
+                            elapsed=formatDuration(currentPosition),total=formatDuration(duration),
+                            toggle={if(isPlaying)exoPlayer.pause() else exoPlayer.play();controlsVisible=true},previous={onPreviousItem?.invoke()},next={dispatchNextKey()},
+                            backTen={exoPlayer.seekTo((exoPlayer.currentPosition-10_000L).coerceAtLeast(0L))},forwardTen={exoPlayer.seekTo((exoPlayer.currentPosition+10_000L).coerceAtMost(duration.coerceAtLeast(0L)))},
+                            focus=tvPlayPauseFocus,modifier=Modifier.fillMaxWidth())
                         }
                         if (isDesktopWatch && !tvNavigation) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

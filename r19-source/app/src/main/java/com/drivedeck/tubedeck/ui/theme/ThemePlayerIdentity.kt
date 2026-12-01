@@ -32,6 +32,12 @@ object ThemePlayerIdentities {
         "AURA" to ThemePlayerIdentity("CONTINUE THE STORY",TransportPlacement.CENTER,true,2.5f,5.5f,SeekThumb.CIRCLE,true,30,18,.58f,19,2,WatchTabStyle.UNDERLINE,WatchShell.GRADIENT,false,true)
     )
     fun of(name:String) = all[name] ?: all.getValue("YouTube Classic")
+    fun hideDelayMs(name:String):Long = when(name) {
+        "SmartTube TV","Kodi Media Hub","AXIS","DriveDeck Automotive Pro" -> 6500L
+        "Netflix Spotlight","Cinema","AURA","Apple TV Showcase" -> 3000L
+        "VLC Minimal","AMOLED Infinity" -> 5000L
+        else -> 4200L
+    }
     // Constrained devices keep each control geometry but skip full-frame gradients.
     fun shell(name:String, constrained:Boolean):WatchShell = if(constrained)WatchShell.FLAT else of(name).shell
 }
