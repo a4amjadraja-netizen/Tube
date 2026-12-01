@@ -110,7 +110,7 @@ internal fun DesktopHome(
             }
         }
     }
-    BoxWithConstraints(modifier.fillMaxSize().background(TubeDeckBackground)) {
+    BoxWithConstraints(modifier.fillMaxSize().deckBackdrop()) {
         val viewportWidth = maxWidth
         val inline = !mobile && SearchLayoutPolicy.inlineDesktopSearch(viewportWidth.value.toInt())
         val columns = if (mobile) YouTubeHomeLayoutPolicy.mobileColumns(viewportWidth.value.toInt()) else DesktopLayoutPolicy.columns(viewportWidth.value.toInt())
@@ -190,7 +190,8 @@ internal fun DesktopHome(
 
 @Composable
 private fun DesktopVideoCard(video: HomeVideo, horizontal: Boolean, edgeToEdge: Boolean, searchResult: Boolean = false, open: () -> Unit) {
-    val shape = RoundedCornerShape(if (edgeToEdge) 0.dp else 12.dp)
+    val profile = LocalDeckThemeProfile.current
+    val shape = RoundedCornerShape(if (edgeToEdge) 0.dp else profile.cornerRadiusDp.dp)
     var actionsExpanded by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
@@ -206,11 +207,11 @@ private fun DesktopVideoCard(video: HomeVideo, horizontal: Boolean, edgeToEdge: 
                 Text(video.channelTitle.trim().take(1).uppercase().ifBlank { "Y" }, color = TubeDeckTextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             }
             Column(Modifier.weight(1f)) {
-                Text(video.title, color = TubeDeckTextPrimary, fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif, fontWeight = FontWeight.Medium, fontSize = if (horizontal && searchResult) 18.sp else 16.sp, lineHeight = if (horizontal && searchResult) 24.sp else 22.sp, softWrap = true)
+                Text(video.title, color = TubeDeckTextPrimary, fontFamily = LocalDeckThemeProfile.current.fontFamily, fontWeight = FontWeight.Medium, fontSize = if (horizontal && searchResult) 18.sp else 16.sp, lineHeight = if (horizontal && searchResult) 24.sp else 22.sp, softWrap = true)
                 Spacer(Modifier.height(4.dp))
                 Text(listOfNotNull(video.channelTitle.takeIf { it.isNotBlank() },
                     if (video.viewCount >= 0) "${DesktopLayoutPolicy.compactCount(video.viewCount)} views" else null).joinToString(" · "),
-                    color = TubeDeckTextSecondary, fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif, fontSize = 13.sp, lineHeight = 18.sp, softWrap = true)
+                    color = TubeDeckTextSecondary, fontFamily = LocalDeckThemeProfile.current.fontFamily, fontSize = 13.sp, lineHeight = 18.sp, softWrap = true)
             }
             if (searchResult) Box {
                 IconButton(onClick = { actionsExpanded = true }, modifier = Modifier.size(40.dp)) {

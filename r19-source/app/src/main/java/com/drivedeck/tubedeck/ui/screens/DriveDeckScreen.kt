@@ -259,7 +259,7 @@ fun DriveDeckScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(TubeDeckBackground)
+            .deckBackdrop()
     ) {
         if (landscape) {
             // A single 48dp row replaces the old two-row title/search header
@@ -1316,7 +1316,7 @@ private fun HomeFeedColumn(
     val profile = LocalDeckThemeProfile.current
     val cardShape = RoundedCornerShape(profile.cornerRadiusDp.dp)
     val imageRatio = when(profile.geometry) {
-        DeckCardGeometry.CINEMA -> 2.25f
+        DeckCardGeometry.CINEMA -> 16f / 9f
         DeckCardGeometry.TERMINAL -> 1.6f
         else -> 16f / 9f
     }
@@ -1349,7 +1349,7 @@ private fun HomeFeedColumn(
         ) {
             Row(Modifier.fillMaxWidth().heightIn(min = 38.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(title, color = TubeDeckTextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(title, color = TubeDeckTextPrimary, fontSize = (DeckVisualPolicy.titleSize(profile) + 2).sp, fontWeight = FontWeight.Bold)
                     if (!subtitle.isNullOrBlank()) Text(subtitle, color = TubeDeckTextSecondary, fontSize = 10.sp)
                 }
                 if (action != null) {
@@ -1410,7 +1410,7 @@ private fun HomeFeedColumn(
                             VideoThumbnail(video, Modifier.fillMaxWidth().aspectRatio(imageRatio))
                             Spacer(Modifier.height(5.dp))
                             Text(video.title, color = TubeDeckTextPrimary, fontWeight = FontWeight.SemiBold,
-                                fontSize = 16.sp, lineHeight = 22.sp, softWrap = true)
+                                fontSize = DeckVisualPolicy.titleSize(profile).sp, lineHeight = (DeckVisualPolicy.titleSize(profile)+6).sp, softWrap = true)
                             Spacer(Modifier.height(3.dp))
                             Text(video.channelTitle, color = TubeDeckTextSecondary, fontSize = 12.sp, lineHeight = 17.sp, softWrap = true)
                             VideoViews(video.viewCount)
@@ -1721,7 +1721,7 @@ fun DriveDeckTopHeader(
     val profile = LocalDeckThemeProfile.current
     Surface(modifier = modifier.fillMaxWidth(), color = TubeDeckSurface, tonalElevation = 4.dp) {
         BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp)) {
-            val inline = profile.searchStyle == DeckSearchStyle.COMPACT && maxWidth >= 520.dp
+            val inline = profile.searchStyle != DeckSearchStyle.COLLAPSIBLE && maxWidth >= 520.dp
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.SmartDisplay, "MyTube", tint = TubeDeckAccentCyan, modifier = Modifier.size(26.dp))

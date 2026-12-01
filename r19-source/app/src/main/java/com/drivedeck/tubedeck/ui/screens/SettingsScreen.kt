@@ -166,6 +166,13 @@ fun SettingsScreen(
     var themeAccentArgb by remember { mutableLongStateOf(currentSettings.themeAccentArgb) }
     var themeBackgroundArgb by remember { mutableLongStateOf(currentSettings.themeBackgroundArgb) }
     var themeTextArgb by remember { mutableLongStateOf(currentSettings.themeTextArgb) }
+    var themeAppearanceMode by remember { mutableStateOf(currentSettings.themeAppearanceMode) }
+    var themeDensity by remember { mutableStateOf(currentSettings.themeDensity) }
+    var themeRadiusDp by remember { mutableIntStateOf(currentSettings.themeRadiusDp) }
+    var themePerformance by remember { mutableStateOf(currentSettings.themePerformance) }
+    var themeMotionEnabled by remember { mutableStateOf(currentSettings.themeMotionEnabled) }
+    var themeAmbientEnabled by remember { mutableStateOf(currentSettings.themeAmbientEnabled) }
+    var showLegacyThemes by remember { mutableStateOf(false) }
     var showClearWatchHistoryConfirm by remember { mutableStateOf(false) }
 
     // Persist each toggle, selection, theme and slider immediately. Preserve
@@ -229,7 +236,13 @@ fun SettingsScreen(
                             fontScale = fontScale.coerceIn(0.95f, 1.45f),
                             themeAccentArgb = themeAccentArgb,
                             themeBackgroundArgb = themeBackgroundArgb,
-                            themeTextArgb = themeTextArgb
+                            themeTextArgb = themeTextArgb,
+                            themeAppearanceMode = themeAppearanceMode,
+                            themeDensity = themeDensity,
+                            themeRadiusDp = themeRadiusDp,
+                            themePerformance = themePerformance,
+                            themeMotionEnabled = themeMotionEnabled,
+                            themeAmbientEnabled = themeAmbientEnabled
     )
     LaunchedEffect(Unit) {
         snapshotFlow { draftSettings() }
@@ -356,22 +369,31 @@ fun SettingsScreen(
                 }
             }
 
-            SettingsCard(title = "Appearance & Customization") {
-                Text("Themes use original MyTube interfaces. Choose Theme, List or Tiles on Home. The Desktop theme uses the native player and queue.", color = TubeDeckTextSecondary, fontSize = 11.sp)
+            SettingsCard(title = "Theme Studio · Appearance") {
+                Text("Choose a complete visual experience. Eight featured themes, with additional legacy layouts retained. Changes apply immediately.", color = TubeDeckTextSecondary, fontSize = 13.sp)
                 Text(
-                    appearancePreset,
+                    DeckThemeCatalog.get(appearancePreset).displayName,
                     color = TubeDeckTextPrimary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.height(6.dp))
-                appearancePresets.chunked(2).forEach { row ->
+                val studioProfile = DeckVisualPolicy.profile(DeckThemeCatalog.get(appearancePreset), themeDensity, themeRadiusDp)
+                Surface(shape = RoundedCornerShape(16.dp), color = TubeDeckSurfaceVariant) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                        Text("LIVE PREVIEW", color = TubeDeckActionText, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(studioProfile.displayName, color = TubeDeckTextPrimary, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                        ThemeLayoutPreview(studioProfile.copy(accentArgb = themeAccentArgb), expanded = true)
+                    }
+                }
+                TextButton(onClick = { showLegacyThemes = !showLegacyThemes }) { Text(if (showLegacyThemes) "Show featured themes only" else "Show all themes") }
+                (DeckThemeCatalog.featuredPresets + if (showLegacyThemes) DeckThemeCatalog.otherPresets else emptyList()).chunked(2).forEach { row ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         row.forEach { preset ->
-                            val selected = appearancePreset == preset.name
+                            val selected = DeckThemeCatalog.get(appearancePreset).name == preset.name
                             val rawText = Color(preset.textArgb.toInt())
                             val presetBg = Color(preset.backgroundArgb.toInt())
                             val previewText = if (contrastRatio(rawText, presetBg) >= 7f)
@@ -379,7 +401,7 @@ fun SettingsScreen(
                             Surface(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(165.dp)
+                                    .height(178.dp)
                                     .clip(RoundedCornerShape(preset.cornerRadiusDp.dp))
                                     .tvInputHighlight(RoundedCornerShape(10.dp))
                                     .clickable {
@@ -389,7 +411,10 @@ fun SettingsScreen(
                                             playerMode = PlayerMode.NATIVE
                                             autoLoadUpNext = true
                                         }
-                                        fontScale = if (preset.name == "YouTube Desktop") 1.0f else preset.fontScale.coerceAtLeast(1.10f)
+                                        fontScale = preset.fontScale.coerceIn(0.95f, 1.45f)
+                                        themeAppearanceMode = "Preset"
+                                        themeRadiusDp = -1
+                                        themeDensity = "Theme"
                                         themeAccentArgb = preset.accentArgb
                                         themeBackgroundArgb = preset.backgroundArgb
                                         themeTextArgb = preset.textArgb
@@ -406,7 +431,7 @@ fun SettingsScreen(
                                     verticalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Text(
-                                        preset.name,
+                                        preset.displayName,
                                         color = previewText,
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
@@ -442,16 +467,42 @@ fun SettingsScreen(
                     }
                 }
 
-                if (appearancePreset == "YouTube Desktop") {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = themeBackgroundArgb == 0xFFFFFFFFL, onClick = {
-                            themeBackgroundArgb = 0xFFFFFFFFL; themeTextArgb = 0xFF0F0F0FL; themeAccentArgb = 0xFFFF0033L
-                        }, label = { Text("Light") })
-                        FilterChip(selected = themeBackgroundArgb == 0xFF0F0F0FL, onClick = {
-                            themeBackgroundArgb = 0xFF0F0F0FL; themeTextArgb = 0xFFF1F1F1L; themeAccentArgb = 0xFFFF0033L
-                        }, label = { Text("Dark") })
+                Text("Day / night", color = TubeDeckTextPrimary, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Preset", "System", "Light", "Dark").forEach { mode ->
+                        FilterChip(selected = themeAppearanceMode == mode, onClick = { themeAppearanceMode = mode }, label = { Text(mode) })
                     }
                 }
+                Text("Accent colour", color = TubeDeckTextPrimary, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf(studioProfile.accentArgb, 0xFFFF0033L, 0xFF8B83F6L, 0xFF00A5E5L, 0xFF00B58CL, 0xFFE49B28L, 0xFFCF589BL).distinct().forEach { argb ->
+                        val shape = RoundedCornerShape(50)
+                        Box(Modifier.size(46.dp).clip(shape).background(Color(argb.toInt()))
+                            .border(if (themeAccentArgb == argb) 3.dp else 1.dp, TubeDeckTextPrimary, shape)
+                            .tvInputHighlight(shape).clickable { themeAccentArgb = argb }, contentAlignment = Alignment.Center) {
+                            if (themeAccentArgb == argb) Icon(Icons.Default.Check, "Selected accent", tint = bestReadableText(Color(argb.toInt())))
+                        }
+                    }
+                }
+                Text("Layout density", color = TubeDeckTextPrimary, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Theme", "Compact", "Spacious").forEach { density ->
+                        FilterChip(selected = themeDensity == density, onClick = { themeDensity = density }, label = { Text(density) })
+                    }
+                }
+                Text("Card corners · " + if (themeRadiusDp < 0) "Theme default" else "$themeRadiusDp dp", color = TubeDeckTextPrimary, fontWeight = FontWeight.SemiBold)
+                Slider(value = (if (themeRadiusDp < 0) studioProfile.cornerRadiusDp else themeRadiusDp).toFloat(),
+                    onValueChange = { themeRadiusDp = it.toInt() }, valueRange = 0f..24f, steps = 11)
+                TextButton(onClick = { themeRadiusDp = -1 }) { Text("Use theme corners") }
+                Text("Visual performance", color = TubeDeckTextPrimary, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Auto", "Performance", "Balanced", "Premium").forEach { mode ->
+                        FilterChip(selected = themePerformance == mode, onClick = { themePerformance = mode }, label = { Text(mode) })
+                    }
+                }
+                Text("Auto minimizes effects on low-RAM devices and in car mode. Playback performance controls remain independent.", color = TubeDeckTextSecondary, fontSize = 12.sp)
+                ToggleRow("Interface motion", themeMotionEnabled) { themeMotionEnabled = it }
+                ToggleRow("Ambient tonal backgrounds", themeAmbientEnabled) { themeAmbientEnabled = it }
                 Spacer(Modifier.height(10.dp))
                 Text(
                     "Each preset changes screen composition (TV shelves, desktop grids, feed columns or cinema rows), search behavior, navigation density, cards, typography and player controls. The miniature preview shows the actual layout family. Choose any preset: it is applied and saved immediately.",
@@ -491,8 +542,14 @@ fun SettingsScreen(
                             appearancePreset = "Glass Midnight"
                             desktopYoutubeUiEnabled = false
                             fontScale = 1.10f
-                            themeAccentArgb = 0xFF00D2FFL
-                            themeBackgroundArgb = 0xFF080B11L
+                            themeAccentArgb = DeckThemeCatalog.get("Glass Midnight").accentArgb
+                            themeBackgroundArgb = DeckThemeCatalog.get("Glass Midnight").backgroundArgb
+                            themeAppearanceMode = "Preset"
+                            themeDensity = "Theme"
+                            themeRadiusDp = -1
+                            themePerformance = "Auto"
+                            themeMotionEnabled = true
+                            themeAmbientEnabled = true
                             themeTextArgb = 0xFFFFFFFFL
                         },
                         modifier = Modifier.weight(1f)
@@ -934,12 +991,12 @@ fun SettingsScreen(
 
 /** Original miniature layout previews; no third-party app artwork copied. */
 @Composable
-private fun ThemeLayoutPreview(preset: DeckThemeProfile) {
+private fun ThemeLayoutPreview(preset: DeckThemeProfile, expanded: Boolean = false) {
     val accent = Color(preset.accentArgb.toInt())
     val text = Color(preset.textArgb.toInt())
     val muted = text.copy(alpha = 0.20f)
     Row(
-        modifier = Modifier.fillMaxWidth().height(41.dp)
+        modifier = Modifier.fillMaxWidth().height(if (expanded) 70.dp else 41.dp)
             .clip(RoundedCornerShape(5.dp))
             .background(text.copy(alpha = 0.06f))
             .padding(3.dp),

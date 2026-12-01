@@ -5,6 +5,10 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.view.InputDevice
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import com.drivedeck.tubedeck.ui.theme.LocalDeckVisuals
 import androidx.compose.foundation.border
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -61,11 +65,12 @@ fun Modifier.tvInputHighlight(shape: Shape = RoundedCornerShape(12.dp)): Modifie
     val hoverSource = remember { MutableInteractionSource() }
     val hovered by hoverSource.collectIsHoveredAsState()
     var focused by remember { mutableStateOf(false) }
-    val color = when {
+    val targetColor = when {
         focused -> TubeDeckAccentCyan
         hovered -> TubeDeckAccentCyan.copy(alpha = 0.55f)
         else -> Color.Transparent
     }
+    val color by animateColorAsState(targetColor, animationSpec = if (LocalDeckVisuals.current.motion) tween(140) else snap(), label = "focus ring")
     this
         .onFocusChanged { focused = it.isFocused }
         .hoverable(hoverSource)

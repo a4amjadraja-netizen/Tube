@@ -1,0 +1,72 @@
+name: MyTube R19 candidate build
+on:
+  push:
+    branches: [r19-premium-overhaul]
+    paths:
+      - '.github/workflows/mytube-r19-build.yml'
+      - 'r19-source/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Locate staged Android source
+        run: |
+          set -euo pipefail
+          test -f r19-source/gradlew
+          chmod +x r19-source/gradlew
+          echo "PROJECT_ROOT=r19-source" >> "$GITHUB_ENV"
+      - name: Install SDK
+        run: |
+          set -euo pipefail
+          echo "SDK: $ANDROID_HOME"
+          manager="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)"
+          test -x "$manager"
+          "$manager" --version
+          echo "$(dirname "$manager")" >> "$GITHUB_PATH"
+          "$manager" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-36" "platforms;android-35" "build-tools;36.0.0" "build-tools;35.0.0"
+      - name: Prepare debug signing key
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" -storetype JKS
+          fi
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
+      - name: Build configured Android APK variants
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_ROOT"
+          ./gradlew :app:testArm64DebugUnitTest --no-daemon --stacktrace --console=plain
+          ./gradlew :app:tasks --all --console=plain > "$RUNNER_TEMP/gradle-tasks.txt"
+          cat "$RUNNER_TEMP/gradle-tasks.txt"
+          if grep -q '^assembleArm64Debug ' "$RUNNER_TEMP/gradle-tasks.txt" && grep -q '^assembleUniversalDebug ' "$RUNNER_TEMP/gradle-tasks.txt"; then
+            ./gradlew :app:assembleArm64Debug :app:assembleUniversalDebug --no-daemon --stacktrace --console=plain
+          else
+            ./gradlew :app:assembleDebug --no-daemon --stacktrace --console=plain
+          fi
+      - name: Verify and collect APKs
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          while IFS= read -r -d '' apk; do
+            "$tools/apksigner" verify --verbose --print-certs "$apk"
+            "$tools/zipalign" -c -v 4 "$apk"
+            "$tools/aapt" dump badging "$apk" | grep -E '^(package:|sdkVersion:|targetSdkVersion:|native-code:)'
+            cp "$apk" "dist/$(basename "$apk")"
+          done < <(find "$PROJECT_ROOT/app/build/outputs/apk" -type f -name '*.apk' -print0)
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyTube-R19-candidate-APKs
+          path: dist/
+          if-no-files-found: error

@@ -46,7 +46,7 @@ fun TubeDeckBottomBar(
             .then(if (placement == DeckNavigationPlacement.BOTTOM)
                 Modifier.navigationBarsPadding() else Modifier),
         color = TubeDeckSurface,
-        tonalElevation = if (profile.name == "AMOLED Black") 0.dp else 8.dp
+        tonalElevation = if (profile.surfaceStyle == DeckSurfaceStyle.OLED || LocalDeckVisuals.current.performance == "Performance") 0.dp else 3.dp
     ) {
         Row(
             modifier = Modifier
@@ -274,7 +274,7 @@ fun TubeDeckSideRail(
         return
     }
     BoxWithConstraints(
-        modifier = modifier.width(profile.navigationRailWidthDp.coerceIn(80, 118).dp)
+        modifier = modifier.width(profile.navigationRailWidthDp.coerceIn(64, 118).dp)
             .fillMaxHeight()
             .background(TubeDeckSurface)
             .border(1.dp, TubeDeckBorder)

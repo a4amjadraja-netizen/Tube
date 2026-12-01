@@ -1,0 +1,5 @@
+# MyTube 2.1.9 R19 candidate
+
+R18 archive and main release are retained. The R19 branch stages the complete Android project plus the previously validated Kotlin fix. Eight featured experiences and six retained legacy choices share persistent appearance preferences, adaptive navigation, theme-controlled surface palettes, search field shape, recommendation cards and offline tiles. Visual effects are optional and Auto defaults to reduced effects on low-RAM/car devices. No playback or download repository behavior was intentionally removed.
+
+This is a candidate, not a certification of pixel parity or complete device behavior. The previews are schematic; ambient backgrounds are static tonal gradients, not frame-derived illumination or live blur. Unit tests and CI are required; device screenshot and interaction tests across orientations, theme combinations, Android TV and XY Auto remain required. Debug signing uses a new build key; upgrade compatibility with R18 is not assumed. Never uninstall an existing copy without a backup.

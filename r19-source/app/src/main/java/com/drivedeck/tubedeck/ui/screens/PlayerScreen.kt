@@ -4655,7 +4655,8 @@ private fun PortraitCompanionPanel(
         }
     }
 
-    val baseControls = ThemeWatchPolicy.controls(LocalDeckThemeProfile.current.name)
+    val watchProfile = LocalDeckThemeProfile.current
+    val baseControls = ThemeWatchPolicy.controls(watchProfile.name).copy(thumbnailRadiusDp = watchProfile.cornerRadiusDp)
     val themeControls = if (sidePanel && compactQueue) baseControls.copy(recommendations = RecommendationLayout.ROWS,
         queue = if (baseControls.queue == QueueCardLayout.ARTWORK) QueueCardLayout.NUMBERED else baseControls.queue) else baseControls
     val sections = ThemeWatchPolicy.sections(playlistItems.isNotEmpty(), autoLoadEpisodes, autoLoadUpNext)
@@ -4686,7 +4687,7 @@ private fun PortraitCompanionPanel(
     fun closeDetails() { showDescription = false; if (showComments) onToggleComments() }
     fun selectSection(destination: WatchSection) { requestedSection = destination.name; closeDetails() }
     val desktopWatch = LocalDeckThemeProfile.current.name == "YouTube Desktop"
-    Column(modifier = modifier.background(if (desktopWatch) TubeDeckBackground else TubeDeckSurface).imePadding()) {
+    Column(modifier = (if (desktopWatch) modifier.background(TubeDeckBackground) else modifier.deckBackdrop()).imePadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 2.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(if (titleShownBelowPlayer) "Watch queue" else displayTitle, color = TubeDeckTextPrimary, fontWeight = FontWeight.SemiBold,
@@ -5404,12 +5405,12 @@ private fun RelatedVideoCard(
         modifier = Modifier
             .width(cardWidth)
             .onFocusChanged { focused = it.isFocused }
-            .tvInputHighlight(RoundedCornerShape(8.dp))
+            .tvInputHighlight(RoundedCornerShape(LocalDeckThemeProfile.current.cornerRadiusDp.dp))
             .clickable(enabled = true, onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Box(modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(8.dp)).background(TubeDeckSurfaceVariant)) {
-            val imageModifier = Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp))
+        Box(modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(LocalDeckThemeProfile.current.cornerRadiusDp.dp)).background(TubeDeckSurfaceVariant)) {
+            val imageModifier = Modifier.fillMaxSize().clip(RoundedCornerShape(LocalDeckThemeProfile.current.cornerRadiusDp.dp))
             if (previewReady && animatedUrl != null) {
                 SubcomposeAsyncImage(
                     model = animatedUrl,
@@ -5489,16 +5490,16 @@ private fun RelatedVideoRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .tvInputHighlight(RoundedCornerShape(8.dp))
+            .tvInputHighlight(RoundedCornerShape(LocalDeckThemeProfile.current.cornerRadiusDp.dp))
             .clickable(enabled = true, onClick = onClick),
         verticalAlignment = Alignment.Top
     ) {
-        Box(modifier = Modifier.width(thumbnailWidth).aspectRatio(16f / 9f).clip(RoundedCornerShape(8.dp)).background(TubeDeckSurfaceVariant)) {
+        Box(modifier = Modifier.width(thumbnailWidth).aspectRatio(16f / 9f).clip(RoundedCornerShape(LocalDeckThemeProfile.current.cornerRadiusDp.dp)).background(TubeDeckSurfaceVariant)) {
             AsyncImage(
                 model = video.thumbnailUrl.ifBlank { "https://i.ytimg.com/vi/${video.videoId}/hqdefault.jpg" },
                 contentDescription = video.title,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp))
+                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(LocalDeckThemeProfile.current.cornerRadiusDp.dp))
             )
             if (video.durationSeconds > 0L) {
                 Surface(

@@ -73,8 +73,9 @@ fun SearchAssistField(
     LaunchedEffect(autoFocus) { if (autoFocus && !open) begin() }
     val context = LocalContext.current
     val tvMode = remember(context) { isTvLikeNavigationDevice(context) }
-    val textSize = SearchLayoutPolicy.textSizeSp(tvMode).sp
-    val searchStyle = TextStyle(fontFamily = FontFamily.SansSerif,
+    val profile = LocalDeckThemeProfile.current
+    val textSize = SearchLayoutPolicy.textSizeSp(tvMode || profile.surfaceStyle == DeckSurfaceStyle.AUTOMOTIVE).sp
+    val searchStyle = TextStyle(fontFamily = profile.fontFamily,
         fontWeight = FontWeight.Normal, fontSize = textSize, lineHeight = (if (tvMode) 24 else 22).sp,
         letterSpacing = 0.sp)
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
@@ -83,7 +84,7 @@ fun SearchAssistField(
                 Icon(Icons.Default.Search, "Open search", tint = TubeDeckTextPrimary, modifier = Modifier.size(24.dp))
             }
         } else {
-            val shape = RoundedCornerShape(24.dp)
+            val shape = RoundedCornerShape(DeckVisualPolicy.searchRadius(LocalDeckThemeProfile.current).dp)
             Box(Modifier.widthIn(max = 640.dp).fillMaxWidth().heightIn(min = 48.dp)
                 .clickable(role = Role.Button, onClick = { begin() }), contentAlignment = Alignment.Center) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).background(TubeDeckSurfaceVariant, shape)
@@ -196,7 +197,7 @@ private fun SearchWorkspace(
                         IconButton(onClick = { keyboard?.hide(); onCancel() }, modifier = Modifier.size(48.dp)) {
                             Icon(Icons.Default.ArrowBack, "Back from search", tint = TubeDeckTextPrimary, modifier = Modifier.size(24.dp))
                         }
-                        val shape = RoundedCornerShape(24.dp)
+                        val shape = RoundedCornerShape(DeckVisualPolicy.searchRadius(LocalDeckThemeProfile.current).dp)
                         Row(Modifier.weight(1f).heightIn(min = 48.dp).background(TubeDeckSurfaceVariant, shape),
                             verticalAlignment = Alignment.CenterVertically) {
                             BasicTextField(value = query, onValueChange = { onQueryChange(it); activeIndex = -1 },

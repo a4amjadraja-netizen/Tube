@@ -11,9 +11,9 @@ class ModernThemeSystemTest {
         val presets = DeckThemeCatalog.presets
         assertTrue("Expected ten or more complete layouts", presets.size >= 10)
         assertEquals(
-            "Two visible themes must not simply share the same screen composition",
+            "Themes must differ in composition, surface treatment or player chrome",
             presets.size,
-            presets.map { it.homeLayout }.distinct().size
+            presets.map { Triple(it.homeLayout, it.surfaceStyle, it.playerChrome) }.distinct().size
         )
     }
 

@@ -3,7 +3,7 @@ import org.junit.Assert.*
 import org.junit.Test
 class ThemeWatchPolicyTest {
     @Test fun allThemesHaveIndividualProfiles() {
-        assertEquals(11, DeckThemeCatalog.presets.map { ThemeWatchPolicy.controls(it.name) }.distinct().size)
+        assertEquals(DeckThemeCatalog.presets.size, DeckThemeCatalog.presets.map { ThemeWatchPolicy.controls(it.name) }.distinct().size)
     }
     @Test fun tabsAndSearchPreserveSelectionSemantics() {
         val sections = ThemeWatchPolicy.sections(true, true, true)

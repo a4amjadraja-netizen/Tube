@@ -116,7 +116,7 @@ fun DownloadsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(TubeDeckBackground)
+            .deckBackdrop()
             .statusBarsPadding() // FIX: Status Bar overlap
             .navigationBarsPadding() // FIX: Bottom Nav overlap
     ) {
@@ -626,12 +626,14 @@ fun DownloadsScreen(
 fun OfflineMediaCard(media: OfflineMedia, selected: Boolean, enabled: Boolean, onSelectedChange: (Boolean) -> Unit,
                      onPlay: () -> Unit, onCopy: () -> Unit, onCut: () -> Unit, onMove: () -> Unit, onDelete: () -> Unit) {
     var menuOpen by remember { mutableStateOf(false) }
+    val profile = LocalDeckThemeProfile.current
+    val cardShape = RoundedCornerShape(profile.cornerRadiusDp.dp)
     Surface(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, TubeDeckBorder, RoundedCornerShape(12.dp)).tvInputHighlight().clickable(enabled = enabled, onClick = onPlay),
+        modifier = Modifier.fillMaxWidth().clip(cardShape).border(1.dp, TubeDeckBorder, cardShape).tvInputHighlight().clickable(enabled = enabled, onClick = onPlay),
         color = TubeDeckSurfaceVariant
     ) {
-        Column(modifier = Modifier.padding(8.dp)) {
-            Box(modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp))) {
+        Column(modifier = Modifier.padding(profile.contentGapDp.dp)) {
+            Box(modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(cardShape)) {
                 OfflineThumbnail(media = media, modifier = Modifier.fillMaxSize())
                 if (media.durationSeconds > 0) {
                     val seconds = media.durationSeconds
@@ -644,7 +646,7 @@ fun OfflineMediaCard(media: OfflineMedia, selected: Boolean, enabled: Boolean, o
                 }
             }
             Spacer(modifier = Modifier.height(8.dp))
-            Text(media.title, fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = TubeDeckTextPrimary, softWrap = true)
+            Text(media.title, fontFamily = profile.fontFamily, fontSize = DeckVisualPolicy.titleSize(profile).sp, lineHeight = (DeckVisualPolicy.titleSize(profile)+6).sp, fontWeight = FontWeight.Medium, color = TubeDeckTextPrimary, softWrap = true)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(if (media.autoSaved) "Auto-saved · ${media.qualityLabel}" else media.qualityLabel, modifier = Modifier.weight(1f), fontSize = 12.sp, lineHeight = 16.sp, color = TubeDeckTextSecondary)
                 Checkbox(checked = selected, onCheckedChange = onSelectedChange, enabled = enabled, modifier = Modifier.size(32.dp))
