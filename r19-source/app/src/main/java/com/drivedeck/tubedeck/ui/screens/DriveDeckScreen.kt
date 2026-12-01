@@ -444,7 +444,9 @@ fun DriveDeckScreen(
                                 }
                                 DeckHomeLayout.OLED_LIBRARY, DeckHomeLayout.EXPRESSIVE_DASHBOARD, DeckHomeLayout.AUTOMOTIVE_DASHBOARD, DeckHomeLayout.FEED_COLUMNS, DeckHomeLayout.TV_SHELVES ->
                                     PremiumHomeDashboard(deckTheme, onlineSections, onOpenVideo, onLoadMoreHomeFeed,
-                                        moreFeedsPageVersion, moreFeedsLoading, moreFeedsExhausted)
+                                        moreFeedsPageVersion, moreFeedsLoading, moreFeedsExhausted,
+                                        if (tvNavigation) firstVideoFocus else null, focusFeed, focusVideoId,
+                                        { name, video -> selectedHomeFeed = name; selectedHomeVideoId = video.videoId })
                                 DeckHomeLayout.HERO_BANNER -> MediaHeroLayout(onlineSections, onOpenVideo,
                                     onLoadMoreHomeFeed, moreFeedsPageVersion, moreFeedsLoading, moreFeedsExhausted)
                                 DeckHomeLayout.MEDIA_LIBRARY -> MediaLibraryLayout(onlineSections, onOpenVideo,
@@ -532,7 +534,11 @@ private fun PremiumHomeDashboard(
     onLoadMore: (String) -> Unit,
     pageVersions: Map<String, Long>,
     loading: Set<String>,
-    exhausted: Set<String>
+    exhausted: Set<String>,
+    firstFocus: FocusRequester? = null,
+    focusFeed: String? = null,
+    focusVideoId: String? = null,
+    onFocused: (String, HomeVideo) -> Unit = { _, _ -> }
 ) {
     var selectedCategory by rememberSaveable(profile.name) { mutableStateOf("Relevant") }
     val selected = sections.firstOrNull { it.first == selectedCategory } ?: sections.firstOrNull()
@@ -567,7 +573,9 @@ private fun PremiumHomeDashboard(
     }
     @Composable fun Lane(name: String, videos: List<HomeVideo>, width: androidx.compose.ui.unit.Dp) {
         MediaQuickLane(name, videos, onOpenVideo, { onLoadMore(name) }, tileWidth = width,
-            pageVersion = pageVersions[name] ?: 0L, isLoading = name in loading, exhausted = name in exhausted)
+            pageVersion = pageVersions[name] ?: 0L, isLoading = name in loading, exhausted = name in exhausted,
+            firstFocus = if (name == focusFeed) firstFocus else null, focusVideoId = focusVideoId,
+            onFocused = { onFocused(name,it) })
     }
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = gap)) {
         val wide = maxWidth >= 600.dp
@@ -642,7 +650,10 @@ private fun MediaQuickLane(
     square: Boolean = false,
     pageVersion: Long = 0L,
     isLoading: Boolean = false,
-    exhausted: Boolean = false
+    exhausted: Boolean = false,
+    firstFocus: FocusRequester? = null,
+    focusVideoId: String? = null,
+    onFocused: (HomeVideo) -> Unit = {}
 ) {
     val state = rememberLazyListState()
     val lastIndex by remember(state) {
@@ -673,9 +684,11 @@ private fun MediaQuickLane(
                 state = state,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                itemsIndexed(videos, key = { i, video -> "${video.videoId}-$i" }) { _, video ->
+                itemsIndexed(videos, key = { i, video -> "${video.videoId}-$i" }) { index, video ->
+                    val focusTarget = firstFocus != null && (video.videoId == focusVideoId || (index == 0 && videos.none { it.videoId == focusVideoId }))
                     Column(
-                        modifier = Modifier.width(tileWidth).tvInputHighlight()
+                        modifier = Modifier.width(tileWidth).then(if (focusTarget) Modifier.focusRequester(firstFocus!!) else Modifier)
+                            .onFocusChanged { if (it.isFocused) onFocused(video) }.tvInputHighlight()
                             .clickable { onOpenVideo(video) }
                     ) {
                         VideoThumbnail(
