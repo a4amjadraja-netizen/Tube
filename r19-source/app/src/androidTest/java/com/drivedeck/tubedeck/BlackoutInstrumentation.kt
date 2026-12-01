@@ -101,7 +101,7 @@ class BlackoutInstrumentation : Instrumentation() {
 
     private fun verifyThemeMatrix() {
         val names = listOf("YouTube Classic", "YouTube Desktop", "SmartTube TV", "Cinema", "Glass Midnight",
-            "AMOLED Infinity", "Material Expressive", "DriveDeck Automotive Pro", "Netflix Spotlight", "Plex Library", "Kodi Media Hub", "Apple TV Showcase", "VLC Minimal", "Spotify Discovery", "NOVA-Lite", "NOVA-Balanced", "NOVA-Premium", "NOVA-Custom")
+            "AMOLED Infinity", "Material Expressive", "DriveDeck Automotive Pro", "Netflix Spotlight", "Plex Library", "Kodi Media Hub", "Apple TV Showcase", "VLC Minimal", "Spotify Discovery", "NOVA-Lite", "NOVA-Balanced", "NOVA-Premium", "NOVA-Custom", "AXIS-Lite", "AXIS-Balanced", "AXIS-Premium", "AURA-Lite", "AURA-Balanced", "AURA-Premium")
         val original = repository.settings.value
         val output = File(checkNotNull(targetContext.getExternalFilesDir(null)), "r19-visual").apply { mkdirs() }
         val monitor = addMonitor(MainActivity::class.java.name, null, false)
@@ -122,20 +122,22 @@ class BlackoutInstrumentation : Instrumentation() {
         }
         try {
             for (name in names) {
-                val isNova = name.startsWith("NOVA-")
-                val intensity = if(name=="NOVA-Custom") "Premium" else name.removePrefix("NOVA-")
-                val profile = com.drivedeck.tubedeck.ui.theme.DeckThemeCatalog.get(if(isNova) "NOVA" else name)
+                val mode = when { name.startsWith("NOVA-") -> "NOVA"; name.startsWith("AXIS-") -> "AXIS"; name.startsWith("AURA-") -> "AURA"; else -> "Standard" }
+                val isNova = mode == "NOVA"
+                val intensity = if(name=="NOVA-Custom") "Premium" else name.substringAfter("-","Balanced")
+                val profile = com.drivedeck.tubedeck.ui.theme.DeckThemeCatalog.get(if(mode!="Standard") original.appearancePreset else name)
                 onMain {
                     repository.updateSettings(repository.settings.value.copy(
-                        interfaceMode = if(isNova) "NOVA" else "Standard", novaIntensity = if(isNova) intensity else "Balanced",
+                        interfaceMode = mode, novaIntensity = if(isNova) intensity else "Balanced",
+                        axisIntensity = if(mode=="AXIS") intensity else "Balanced", auraIntensity = if(mode=="AURA") intensity else "Balanced",
                         novaAccentArgb = if(name=="NOVA-Custom") 0xFFD8ABFFL else 0xFFCBF56BL,
                         novaBackgroundArgb = if(name=="NOVA-Custom") 0xFF1B1429L else 0xFF111713L,
-                        appearancePreset = if(isNova) original.appearancePreset else profile.name, themeAccentArgb = profile.accentArgb,
+                        appearancePreset = if(mode!="Standard") original.appearancePreset else profile.name, themeAccentArgb = profile.accentArgb,
                         themeBackgroundArgb = profile.backgroundArgb, themeTextArgb = profile.textArgb,
                         themeAppearanceMode = "Preset", desktopYoutubeUiEnabled = false,
                         themeMotionEnabled = true, xyAutoCompatibilityMode = false, lowResourceMode = false))
                 }
-                await("saved theme $name") { if(isNova) repository.settings.value.interfaceMode == "NOVA" && repository.settings.value.novaIntensity == intensity else repository.settings.value.appearancePreset == profile.name && repository.settings.value.interfaceMode == "Standard" }
+                await("saved theme $name") { val saved = repository.settings.value; saved.interfaceMode == mode && when(mode) { "NOVA" -> saved.novaIntensity == intensity; "AXIS" -> saved.axisIntensity == intensity; "AURA" -> saved.auraIntensity == intensity; else -> saved.appearancePreset == profile.name } }
                 for ((orientation,label) in listOf(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT to "portrait",
                     ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE to "landscape")) {
                     onMain { activity.requestedOrientation = orientation }
