@@ -34,7 +34,7 @@ import com.drivedeck.tubedeck.ui.theme.*
     val haptic=LocalHapticFeedback.current
     val hapticsEnabled=LocalDeckVisuals.current.haptics
     fun tap(action:()->Unit) {
-        if(hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.KeyboardTap)
+        if(hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         action()
     }
     val size=if(compact)44.dp else 52.dp
