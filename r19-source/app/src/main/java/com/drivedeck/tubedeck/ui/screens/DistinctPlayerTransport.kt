@@ -1,5 +1,6 @@
 package com.drivedeck.tubedeck.ui.screens
 
+import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -14,9 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -31,10 +31,10 @@ import com.drivedeck.tubedeck.ui.theme.*
     backTen:()->Unit, forwardTen:()->Unit, focus:FocusRequester, modifier:Modifier=Modifier
 ) {
     val accent=TubeDeckAccentCyan
-    val haptic=LocalHapticFeedback.current
+    val view=LocalView.current
     val hapticsEnabled=LocalDeckVisuals.current.haptics
     fun tap(action:()->Unit) {
-        if(hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        if(hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
         action()
     }
     val size=if(compact)44.dp else 52.dp
