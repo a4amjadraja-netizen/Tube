@@ -146,8 +146,12 @@ fun DriveDeckScreen(
     val homeLazyState = rememberLazyListState()
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     // Theme is a third, explicit composition. List and Tiles remain strict overrides.
-    var homeViewMode by rememberSaveable("r23-list-default",viewStateKey, deckTheme.name) { mutableStateOf("List") }
-    val themedHome = homeViewMode == "Theme" && !playlistMode
+    var homeViewMode by rememberSaveable("r23-list-default", viewStateKey, deckTheme.name) {
+        mutableStateOf(YouTubeHomeLayoutPolicy.DEFAULT_VIEW_MODE)
+    }
+    // Keep List as the default selection while letting each theme own its list composition.
+    // Tiles is the shared card-grid override; playlist browsing retains its dedicated layout.
+    val themedHome = YouTubeHomeLayoutPolicy.usesThemeComposition(homeViewMode, playlistMode)
     val listView = homeViewMode == "List" || (homeViewMode == "Theme" &&
         (deckTheme.homeLayout == DeckHomeLayout.FEED_COLUMNS ||
             (playlistMode && deckTheme.geometry == DeckCardGeometry.COMPACT)))
