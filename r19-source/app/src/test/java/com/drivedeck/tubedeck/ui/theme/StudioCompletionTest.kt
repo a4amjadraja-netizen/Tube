@@ -3,8 +3,10 @@ import org.junit.Assert.*
 import org.junit.Test
 class StudioCompletionTest {
     @Test fun aspectRatioOverrides() {
-        assertEquals(1f, DeckVisualPolicy.thumbnailRatio("Square"), .001f)
+        assertEquals(16f/9f, DeckVisualPolicy.thumbnailRatio("16:9"), .001f)
         assertEquals(4f/3f, DeckVisualPolicy.thumbnailRatio("4:3"), .001f)
+        assertEquals(1f, DeckVisualPolicy.thumbnailRatio("Square"), .001f)
+        assertEquals(2.2f, DeckVisualPolicy.thumbnailRatio("Wide"), .001f)
         assertEquals(2.2f, DeckVisualPolicy.thumbnailRatio("Theme",2.2f), .001f)
     }
     @Test fun sidebarAndBlurFallbacks() {
