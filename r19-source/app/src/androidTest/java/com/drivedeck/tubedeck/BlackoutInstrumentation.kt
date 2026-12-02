@@ -42,6 +42,7 @@ class BlackoutInstrumentation : Instrumentation() {
     override fun onStart() {
         try {
             if (phase == "visual") {
+                seedHomeFeedFixtures()
                 verifyNovaWorkspaceStorage()
                 verifyThemeMatrix()
                 finish(Activity.RESULT_OK, Bundle().apply { putString("stream", "\nVISUAL_SMOKE_PASSED\n") })
@@ -66,6 +67,65 @@ class BlackoutInstrumentation : Instrumentation() {
                 putString("shortMsg", error.stackTraceToString() + "\\nWindow diagnostics:\\n" + details)
             })
         }
+    }
+
+    /** Seed stable home cards before MainActivity starts so first-frame captures do not depend on live feed latency. */
+    private fun seedHomeFeedFixtures() {
+        val preferences = targetContext.getSharedPreferences("tubedeck_prefs", android.content.Context.MODE_PRIVATE)
+        val telephony = targetContext.getSystemService(android.content.Context.TELEPHONY_SERVICE) as? android.telephony.TelephonyManager
+        val region = com.drivedeck.tubedeck.data.repository.HomeFeedPolicy.country(
+            runCatching { telephony?.networkCountryIso }.getOrNull(),
+            runCatching { telephony?.simCountryIso }.getOrNull(),
+            java.util.Locale.getDefault().country
+        )
+        val now = System.currentTimeMillis()
+        fun encode(items: List<Pair<String, String>>): String {
+            val array = org.json.JSONArray()
+            items.forEachIndexed { index, (videoId, title) ->
+                array.put(org.json.JSONObject().apply {
+                    put("videoId", videoId)
+                    put("title", title)
+                    put("url", "https://www.youtube.com/watch?v=$videoId")
+                    put("thumbnailUrl", "https://i.ytimg.com/vi/$videoId/hqdefault.jpg")
+                    put("channelTitle", "MyTube QA")
+                    put("durationText", "04:32")
+                    put("viewCount", 1200L + index)
+                    put("watchedAt", 0L)
+                })
+            }
+            return array.toString()
+        }
+        val relevant = encode(listOf(
+            "jNQXAC9IVRw" to "R19 deterministic recommended fixture 01",
+            "M7lc1UVf-VE" to "R19 deterministic recommended fixture 02",
+            "dQw4w9WgXcQ" to "R19 deterministic recommended fixture 03",
+            "9bZkp7q19f0" to "R19 deterministic recommended fixture 04",
+            "kJQP7kiw5Fk" to "R19 deterministic recommended fixture 05",
+            "3JZ_D3ELwOQ" to "R19 deterministic recommended fixture 06",
+            "fJ9rUzIMcZQ" to "R19 deterministic recommended fixture 07",
+            "OPf0YbXqDm0" to "R19 deterministic recommended fixture 08"
+        ))
+        val trending = encode(listOf(
+            "L_jWHffIx5E" to "R19 deterministic trending fixture 01",
+            "CevxZvSJLk8" to "R19 deterministic trending fixture 02",
+            "2Vv-BfVoq4g" to "R19 deterministic trending fixture 03",
+            "YQHsXMglC9A" to "R19 deterministic trending fixture 04",
+            "JGwWNGJdvx8" to "R19 deterministic trending fixture 05",
+            "e-ORhEE9VVg" to "R19 deterministic trending fixture 06",
+            "hT_nvWreIhg" to "R19 deterministic trending fixture 07",
+            "60ItHLz5WEA" to "R19 deterministic trending fixture 08"
+        ))
+        preferences.edit()
+            .putString("watch_history_json", "[]")
+            .putString("recent_searches_json", "[]")
+            .putString("home_suggestions_json", relevant)
+            .putString("home_suggestions_seed", "::::$region::anon")
+            .putLong("home_suggestions_updated", now)
+            .putString("home_trending_" + region, trending)
+            .putLong("home_trending_" + region + "_updated", now)
+            .putString("home_trending_region", region)
+            .apply()
+        checkpoint("deterministic home feed fixtures seeded")
     }
 
     /** Emulator-only smoke evidence: actual app windows, not fabricated concept images.
@@ -114,6 +174,9 @@ class BlackoutInstrumentation : Instrumentation() {
             targetContext.startActivity(Intent(targetContext,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             checkNotNull(waitForMonitorWithTimeout(monitor,25_000L)) { "MainActivity launch timed out" }
         } finally { removeMonitor(monitor) }
+        await("deterministic home feed fixtures", 20_000L) {
+            repository.homeSuggestions.value.size >= 8 && repository.homeTrending.value.size >= 8
+        }
         val detailsOutput=File(checkNotNull(targetContext.getExternalFilesDir(null)), "r22-details").apply { mkdirs() }
         fun capture(name: String, directory:File=output) {
             await("application window $name", 20_000L) {
