@@ -15,6 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,7 +34,7 @@ import com.drivedeck.tubedeck.ui.theme.*
         val shape=RoundedCornerShape(if(axis)2.dp else 22.dp)
         val bg=if(selected)TubeDeckAccentCyan else TubeDeckSurface
         val fg=if(selected)bestReadableText(bg) else TubeDeckTextPrimary
-        Column(m.clip(shape).background(bg).tvInputHighlight().clickable{navigate(destinations[i])}.heightIn(min=48.dp).padding(5.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+        Column(m.clip(shape).background(bg).tvInputHighlight().clickable{navigate(destinations[i])}.semantics { contentDescription="Navigate to "+destinations[i].name.lowercase(java.util.Locale.ROOT) }.heightIn(min=48.dp).padding(5.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
             Icon(icons[i],labels[i],tint=fg,modifier=Modifier.size(if(axis)25.dp else 21.dp))
             Text(labels[i]+if(i==2 && count>0)" "+count else "",color=fg,fontWeight=if(selected)FontWeight.Bold else FontWeight.Normal,fontSize=10.sp,maxLines=1)
         }

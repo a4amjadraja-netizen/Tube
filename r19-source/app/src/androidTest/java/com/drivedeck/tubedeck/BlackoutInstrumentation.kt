@@ -114,7 +114,8 @@ class BlackoutInstrumentation : Instrumentation() {
             targetContext.startActivity(Intent(targetContext,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             checkNotNull(waitForMonitorWithTimeout(monitor,25_000L)) { "MainActivity launch timed out" }
         } finally { removeMonitor(monitor) }
-        fun capture(name: String) {
+        val detailsOutput=File(checkNotNull(targetContext.getExternalFilesDir(null)), "r22-details").apply { mkdirs() }
+        fun capture(name: String, directory:File=output) {
             await("application window $name", 20_000L) {
                 uiAutomation.rootInActiveWindow?.packageName?.toString() == targetContext.packageName
             }
@@ -122,7 +123,7 @@ class BlackoutInstrumentation : Instrumentation() {
             val bitmap = checkNotNull(uiAutomation.takeScreenshot()) { "No screenshot: $name" }
             try {
                 check(bitmap.width > 200 && bitmap.height > 200)
-                File(output,"$name.png").outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG,100,it)) }
+                File(directory,"$name.png").outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG,100,it)) }
             } finally { bitmap.recycle() }
         }
         try {
@@ -153,6 +154,19 @@ class BlackoutInstrumentation : Instrumentation() {
                     }
                     capture(name.replace(' ','-')+"-"+label)
                     checkpoint("captured $name $label")
+                    if(mode=="Standard" || name.endsWith("-Balanced")) {
+                        val canonical=if(mode=="Standard")name else mode
+                        val settingsTitle=com.drivedeck.tubedeck.ui.theme.InterfaceDetails.of(canonical).settingsTitle
+                        val libraryTitle=if(mode=="NOVA")"N / Transfer studio" else com.drivedeck.tubedeck.ui.theme.StandardIdentities.of(canonical).library
+                        navigateVisible("settings")
+                        await("settings header $name $label") { matchingNode("Screen: "+settingsTitle)!=null }
+                        capture(canonical.replace(' ','-')+"-"+label+"-settings",detailsOutput)
+                        navigateVisible("downloads")
+                        await("downloads header $name $label") { matchingNode("Screen: "+libraryTitle)!=null }
+                        capture(canonical.replace(' ','-')+"-"+label+"-downloads",detailsOutput)
+                        navigateVisible("home")
+                        SystemClock.sleep(500L)
+                    }
                 }
             }
         } finally { onMain { repository.updateSettings(original); activity.finish() } }
@@ -197,6 +211,23 @@ class BlackoutInstrumentation : Instrumentation() {
                 } finally { onMain { activity.finish() } }
             }
         } finally { onMain { repository.updateSettings(original) } }
+    }
+
+    private fun matchingNode(description:String):AccessibilityNodeInfo? {
+        fun find(n:AccessibilityNodeInfo):AccessibilityNodeInfo? {
+            if(n.isVisibleToUser && n.contentDescription?.toString()?.contains(description)==true)return n
+            for(i in 0 until n.childCount)n.getChild(i)?.let{find(it)}?.let{return it}
+            return null
+        }
+        return uiAutomation.rootInActiveWindow?.let(::find)
+    }
+    private fun navigateVisible(destination:String) {
+        val description="Navigate to "+destination
+        await(description) { matchingNode(description)!=null }
+        val n=checkNotNull(matchingNode(description))
+        val rect=Rect().also(n::getBoundsInScreen)
+        check(!rect.isEmpty){"Navigation target hidden: "+destination}
+        tap(rect.centerX(),rect.centerY())
     }
 
     private fun checkpoint(stage: String) {

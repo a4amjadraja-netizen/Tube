@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.font.FontWeight
@@ -157,7 +159,7 @@ private fun CenterDownloadsButton(
             .tvInputHighlight(RoundedCornerShape(16.dp))
             .clickable { onClick() }
             .padding(horizontal = 4.dp, vertical = 2.dp)
-            .testTag("nav_downloads_center_btn")
+            .testTag("nav_downloads_center_btn").semantics { contentDescription="Navigate to downloads" }
     ) {
         Box(contentAlignment = Alignment.Center) {
             Box(
@@ -238,7 +240,7 @@ private fun DeckNavItem(
             .clickable { if(feedback && !isSelected) haptic.performHapticFeedback(HapticFeedbackType.LongPress); onClick() }
             .heightIn(min = if (inline) 44.dp else 54.dp)
             .padding(vertical = 5.dp)
-            .testTag(testTag),
+            .testTag(testTag).semantics { contentDescription = when(testTag) { "nav_home_tab" -> "Navigate to home"; "nav_settings_tab" -> "Navigate to settings"; "nav_downloads_center_btn" -> "Navigate to downloads"; else -> "Navigate to playlists" } },
         contentAlignment = Alignment.Center
     ) {
         if (inline) {
@@ -436,7 +438,7 @@ private fun DesktopNavigationRail(current: ActiveScreen, downloads: Int, navigat
         items.forEach { (screen, label, icon) ->
             val selected = current == screen || (screen == ActiveScreen.DOWNLOADS && current == ActiveScreen.OFFLINE_VAULT)
             val shape = RoundedCornerShape(10.dp)
-            val item = Modifier.fillMaxWidth().clip(shape).tvInputHighlight(shape).background(if (selected) TubeDeckSurfaceVariant else Color.Transparent).clickable { navigate(screen) }.padding(vertical = 8.dp, horizontal = 4.dp)
+            val item = Modifier.fillMaxWidth().clip(shape).tvInputHighlight(shape).background(if (selected) TubeDeckSurfaceVariant else Color.Transparent).clickable { navigate(screen) }.semantics { contentDescription="Navigate to "+screen.name.lowercase(java.util.Locale.ROOT) }.padding(vertical = 8.dp, horizontal = 4.dp)
             @Composable fun NavIcon() { BadgedBox(badge = { if (screen == ActiveScreen.DOWNLOADS && downloads > 0) Badge { Text(downloads.coerceAtMost(99).toString()) } }) { Icon(icon, label, tint = TubeDeckTextPrimary, modifier = Modifier.size(23.dp)) } }
             @Composable fun Label() { Text(label, color = TubeDeckTextPrimary, fontSize = if (wide) 14.sp else 10.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1) }
             if (wide) Row(item, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { NavIcon(); Label() }
@@ -464,7 +466,7 @@ private fun NovaCommandDock(current: ActiveScreen, downloads: Int, navigate: (Ac
         val active=current==screen || (screen==ActiveScreen.DOWNLOADS && current==ActiveScreen.OFFLINE_VAULT)
         val bg by animateColorAsState(if(active)palette.accent else palette.panel,if(motion)tween(180) else snap(),label="NOVA index")
         val fg=if(active)palette.onAccent else palette.text
-        Column(m.clip(RoundedCornerShape(layout.radius.dp)).background(bg).tvInputHighlight().clickable{navigate(screen)}
+        Column(m.clip(RoundedCornerShape(layout.radius.dp)).background(bg).tvInputHighlight().clickable{navigate(screen)}.semantics { contentDescription="Navigate to "+screen.name.lowercase(java.util.Locale.ROOT) }
             .heightIn(min=48.dp).padding(horizontal=5.dp,vertical=if(layout.name=="Lite")4.dp else 7.dp),
             verticalArrangement=Arrangement.Center,horizontalAlignment=if(vertical)Alignment.CenterHorizontally else Alignment.Start) {
             Text("0"+(index+1),color=fg,fontFamily=androidx.compose.ui.text.font.FontFamily.Monospace,fontSize=if(layout.name=="Premium")18.sp else 11.sp,fontWeight=FontWeight.Bold)
@@ -525,7 +527,7 @@ private fun NovaCommandDock(current: ActiveScreen, downloads: Int, navigate: (Ac
         val shape=RoundedCornerShape(when(nav){StandardNav.EXPRESSIVE->28.dp;StandardNav.SHOWCASE,StandardNav.GLASS->50.dp;StandardNav.COCKPIT->10.dp;StandardNav.TV->14.dp;else->identity.radius.coerceIn(0,16).dp})
         val itemModifier=m.heightIn(min=48.dp).clip(shape).background(bg).tvInputHighlight(shape).clickable{
             if(feedback && !active)haptic.performHapticFeedback(HapticFeedbackType.LongPress);navigate(destinations[i])
-        }.testTag(tags[i]).padding(horizontal=3.dp,vertical=if(nav==StandardNav.TV || nav==StandardNav.COCKPIT)8.dp else 4.dp)
+        }.testTag(tags[i]).semantics { contentDescription="Navigate to "+destinations[i].name.lowercase(java.util.Locale.ROOT) }.padding(horizontal=3.dp,vertical=if(nav==StandardNav.TV || nav==StandardNav.COCKPIT)8.dp else 4.dp)
         @Composable fun Label(){Text(title,color=fg,fontFamily=profile.fontFamily,fontSize=when(nav){StandardNav.TV,StandardNav.COCKPIT->13.sp;StandardNav.TEXT_MENU->10.sp;StandardNav.EDITORIAL->12.sp;else->11.sp},maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,fontWeight=if(active)FontWeight.Bold else FontWeight.Medium)}
         @Composable fun Glyph(){Icon(icons[i],title,tint=fg,modifier=Modifier.size(when(nav){StandardNav.TV,StandardNav.COCKPIT->27.dp;StandardNav.DESKTOP,StandardNav.MONO->19.dp;StandardNav.SHOWCASE,StandardNav.EXPRESSIVE->25.dp;else->22.dp}))}
         if(horizontal) Row(itemModifier,verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){

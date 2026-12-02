@@ -10,6 +10,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -24,7 +26,7 @@ import com.drivedeck.tubedeck.ui.theme.*
     val shape=RoundedCornerShape(detail.radius.dp)
     @Composable fun Close(){IconButton(onClick=onClose,modifier=Modifier.size(48.dp)){Icon(Icons.Default.Close,"Close",tint=TubeDeckTextPrimary)}}
     @Composable fun Heading(m:Modifier=Modifier){Text(title,modifier=m,fontFamily=profile.fontFamily,fontSize=(if(detail.header==DetailHeader.EDITORIAL)22 else 17).sp,fontWeight=FontWeight.Bold,color=TubeDeckTextPrimary,maxLines=2,overflow=TextOverflow.Ellipsis)}
-    Surface(modifier.fillMaxWidth(),color=TubeDeckSurface,shape=shape) {
+    Surface(modifier.fillMaxWidth().semantics { contentDescription="Screen: "+title },color=TubeDeckSurface,shape=shape) {
         when(detail.header) {
             DetailHeader.INLINE -> Row(Modifier.padding(horizontal=gap),verticalAlignment=Alignment.CenterVertically){Icon(icon,null,tint=TubeDeckActionText);Spacer(Modifier.width(6.dp));Heading(Modifier.weight(1f));action?.invoke();Close()}
             DetailHeader.INDEX -> Row(Modifier.padding(horizontal=gap),verticalAlignment=Alignment.CenterVertically){Box(Modifier.size(4.dp,32.dp).background(TubeDeckActionText));Spacer(Modifier.width(8.dp));Column(Modifier.weight(1f)){Text(profile.name.uppercase(),fontSize=9.sp,color=TubeDeckActionText,maxLines=1);Heading()};action?.invoke();Close()}
