@@ -15,6 +15,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -29,6 +31,12 @@ import com.drivedeck.tubedeck.ui.theme.*
     backTen:()->Unit, forwardTen:()->Unit, focus:FocusRequester, modifier:Modifier=Modifier
 ) {
     val accent=TubeDeckAccentCyan
+    val haptic=LocalHapticFeedback.current
+    val hapticsEnabled=LocalDeckVisuals.current.haptics
+    fun tap(action:()->Unit) {
+        if(hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.KeyboardTap)
+        action()
+    }
     val size=if(compact)44.dp else 52.dp
     val playSize=if(compact)48.dp else 64.dp
     val playIcon=if(playing)Icons.Default.Pause else Icons.Default.PlayArrow
@@ -36,11 +44,11 @@ import com.drivedeck.tubedeck.ui.theme.*
         val enabled=if(before)canPrevious else canNext
         val action=if(before)previous else next
         val label=if(before)"Previous video" else "Next video"
-        if(text)TextButton(onClick=action,enabled=enabled,contentPadding=PaddingValues(horizontal=7.dp)){Text(if(before)"PREV" else "NEXT",color=Color.White.copy(alpha=if(enabled)1f else .35f),fontSize=11.sp)}
-        else IconButton(onClick=action,enabled=enabled,modifier=Modifier.size(size)){Icon(if(before)Icons.Default.SkipPrevious else Icons.Default.SkipNext,label,tint=Color.White.copy(alpha=if(enabled)1f else .35f))}
+        if(text)TextButton(onClick={tap(action)},enabled=enabled,contentPadding=PaddingValues(horizontal=7.dp)){Text(if(before)"PREV" else "NEXT",color=Color.White.copy(alpha=if(enabled)1f else .35f),fontSize=11.sp)}
+        else IconButton(onClick={tap(action)},enabled=enabled,modifier=Modifier.size(size)){Icon(if(before)Icons.Default.SkipPrevious else Icons.Default.SkipNext,label,tint=Color.White.copy(alpha=if(enabled)1f else .35f))}
     }
     @Composable fun Jump(before:Boolean) {
-        IconButton(onClick=if(before)backTen else forwardTen,modifier=Modifier.size(size)) {
+        IconButton(onClick={tap(if(before)backTen else forwardTen)},modifier=Modifier.size(size)) {
             Icon(if(before)Icons.Default.Replay10 else Icons.Default.Forward10,if(before)"Back 10 seconds" else "Forward 10 seconds",tint=Color.White)
         }
     }
@@ -48,7 +56,7 @@ import com.drivedeck.tubedeck.ui.theme.*
         val shape=if(radius==50)CircleShape else RoundedCornerShape(radius.dp)
         val bg=if(outline || ghost)Color.Black.copy(alpha=if(ghost).28f else .55f) else if(white)Color.White else accent
         val fg=if(outline || ghost)Color.White else bestReadableText(bg)
-        Surface(onClick=toggle,shape=shape,color=bg,modifier=Modifier.focusRequester(focus).size(if(text)playSize+18.dp else playSize,playSize)
+        Surface(onClick={tap(toggle)},shape=shape,color=bg,modifier=Modifier.focusRequester(focus).size(if(text)playSize+18.dp else playSize,playSize)
             .then(if(outline)Modifier.border(2.dp,Color.White,shape) else Modifier).tvInputHighlight(shape)) {
             Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
                 Icon(playIcon,"Play/Pause",tint=fg,modifier=Modifier.size(if(text)22.dp else 31.dp))
