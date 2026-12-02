@@ -95,13 +95,13 @@ internal fun IndependentWorkspace(
         }
         if(listView) Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
             offline.take(12).forEach { media -> Row(Modifier.fillMaxWidth().tvInputHighlight().clickable{playOffline(media)}.padding(5.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                AsyncImage(model=media.thumbnailUrl,contentDescription=null,contentScale=ContentScale.Crop,modifier=Modifier.size(92.dp,52.dp).clip(shape))
+                AsyncImage(model=media.thumbnailUrl,contentDescription=null,contentScale=ContentScale.Crop,modifier=Modifier.width(92.dp).aspectRatio(deckThumbnailRatio(92f/52f)).clip(shape))
                 Text(media.title,modifier=Modifier.weight(1f),fontSize=13.sp,softWrap=true)
             } }
         } else LazyRow(horizontalArrangement=Arrangement.spacedBy(gap)) {
             items(offline.take(12),key={it.id}) { media ->
                 Column(Modifier.width(if(axis)112.dp else 156.dp).tvInputHighlight().clickable{playOffline(media)}.padding(4.dp)) {
-                    AsyncImage(model=media.thumbnailUrl,contentDescription=null,contentScale=ContentScale.Crop,modifier=Modifier.fillMaxWidth().aspectRatio(16f/9f).clip(shape))
+                    AsyncImage(model=media.thumbnailUrl,contentDescription=null,contentScale=ContentScale.Crop,modifier=Modifier.fillMaxWidth().aspectRatio(deckThumbnailRatio()).clip(shape))
                     Text(media.title,fontSize=12.sp,softWrap=true)
                 }
             }
@@ -137,7 +137,7 @@ internal fun IndependentWorkspace(
                             if(videos.isEmpty())Text(if(selected in loading)"Loading…" else "No videos yet",color=TubeDeckTextSecondary)
                         }
                         if(listView) items(videos,key={it.videoId}) { video -> AxisVideoRow(video,play,intensity) }
-                        else items(videos.chunked(if(wide)3 else 2)) { group -> Row(horizontalArrangement=Arrangement.spacedBy(gap)){ group.forEach { video -> Column(Modifier.weight(1f).clickable{play(video)}.background(TubeDeckSurface).padding(5.dp)){AsyncImage(model=video.thumbnailUrl,contentDescription=null,contentScale=ContentScale.Crop,modifier=Modifier.fillMaxWidth().aspectRatio(16f/9f));Text(video.title,softWrap=true)} };repeat((if(wide)3 else 2)-group.size){Spacer(Modifier.weight(1f))} } }
+                        else items(videos.chunked(if(wide)3 else 2)) { group -> Row(horizontalArrangement=Arrangement.spacedBy(gap)){ group.forEach { video -> Column(Modifier.weight(1f).clickable{play(video)}.background(TubeDeckSurface).padding(5.dp)){AsyncImage(model=video.thumbnailUrl,contentDescription=null,contentScale=ContentScale.Crop,modifier=Modifier.fillMaxWidth().aspectRatio(deckThumbnailRatio()));Text(video.title,softWrap=true)} };repeat((if(wide)3 else 2)-group.size){Spacer(Modifier.weight(1f))} } }
                         item("footer"){Footer()}
                         if(!searching && offline.isNotEmpty())item("offline"){OfflineShelf()}
                     }
@@ -168,7 +168,7 @@ internal fun IndependentWorkspace(
                     if(videos.isEmpty())Text(if(selected in loading)"Loading…" else "No videos",color=TubeDeckTextSecondary)
                 }
                 if(listView) items(videos,key={it.videoId}) { video ->
-                    Row(Modifier.fillMaxWidth().clip(shape).background(TubeDeckSurface).clickable{play(video)}.padding(9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) { AsyncImage(model=video.thumbnailUrl,contentDescription=null,contentScale=ContentScale.Crop,modifier=Modifier.size(112.dp,64.dp).clip(shape));Column(Modifier.weight(1f)){Text(video.title,fontFamily=FontFamily.Serif,fontSize=17.sp,softWrap=true);Text(video.channelTitle,color=TubeDeckTextSecondary,fontSize=11.sp)};Icon(Icons.Default.PlayCircle,"Play",tint=TubeDeckActionText) }
+                    Row(Modifier.fillMaxWidth().clip(shape).background(TubeDeckSurface).clickable{play(video)}.padding(9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) { AsyncImage(model=video.thumbnailUrl,contentDescription=null,contentScale=ContentScale.Crop,modifier=Modifier.width(112.dp).aspectRatio(deckThumbnailRatio(112f/64f)).clip(shape));Column(Modifier.weight(1f)){Text(video.title,fontFamily=FontFamily.Serif,fontSize=17.sp,softWrap=true);Text(video.channelTitle,color=TubeDeckTextSecondary,fontSize=11.sp)};Icon(Icons.Default.PlayCircle,"Play",tint=TubeDeckActionText) }
                 } else items(rows.size) { index ->
                     val row=rows[index]
                     if(index%3==2 && intensity!="Lite") {
@@ -176,7 +176,7 @@ internal fun IndependentWorkspace(
                     } else Row(horizontalArrangement=Arrangement.spacedBy(gap),verticalAlignment=Alignment.Top) {
                         row.forEachIndexed { col,video ->
                             Column(Modifier.weight(if(col==0 && index%2==0 && intensity!="Lite")1.35f else 1f).clip(shape).background(TubeDeckSurface).tvInputHighlight().clickable{play(video)}) {
-                                AsyncImage(model=video.thumbnailUrl,contentDescription=null,contentScale=ContentScale.Crop,modifier=Modifier.fillMaxWidth().aspectRatio(if(col==0 && index%2==0 && intensity!="Lite")1.25f else 16f/9f))
+                                AsyncImage(model=video.thumbnailUrl,contentDescription=null,contentScale=ContentScale.Crop,modifier=Modifier.fillMaxWidth().aspectRatio(deckThumbnailRatio(if(col==0 && index%2==0 && intensity!="Lite")1.25f else 16f/9f)))
                                 Text(video.title,fontSize=14.sp,fontWeight=FontWeight.Medium,softWrap=true,modifier=Modifier.padding(7.dp))
                                 Text(video.channelTitle,fontSize=11.sp,color=TubeDeckTextSecondary,modifier=Modifier.padding(start=7.dp,bottom=7.dp))
                             }
@@ -193,7 +193,7 @@ internal fun IndependentWorkspace(
 
 @Composable private fun AxisVideoRow(video:HomeVideo,play:(HomeVideo)->Unit,intensity:String) {
     Row(Modifier.fillMaxWidth().background(TubeDeckSurface).border(1.dp,TubeDeckBorder).tvInputHighlight().clickable{play(video)}.padding(6.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)) {
-        AsyncImage(model=video.thumbnailUrl,contentDescription=null,contentScale=ContentScale.Crop,modifier=Modifier.size(if(intensity=="Lite")88.dp else 120.dp,if(intensity=="Lite")50.dp else 68.dp))
+        AsyncImage(model=video.thumbnailUrl,contentDescription=null,contentScale=ContentScale.Crop,modifier=Modifier.width(if(intensity=="Lite")88.dp else 120.dp).aspectRatio(deckThumbnailRatio(if(intensity=="Lite")88f/50f else 120f/68f)))
         Column(Modifier.weight(1f)) {
             Text(video.title,fontSize=if(intensity=="Premium")17.sp else 14.sp,fontWeight=FontWeight.Medium,softWrap=true)
             Text(video.channelTitle+"  "+video.durationText,fontSize=11.sp,color=TubeDeckTextSecondary,softWrap=true)
