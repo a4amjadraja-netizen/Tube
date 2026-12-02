@@ -1,5 +1,6 @@
 package com.drivedeck.tubedeck.ui.screens
 
+import android.os.Build
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -34,7 +35,8 @@ import com.drivedeck.tubedeck.ui.theme.*
     val view=LocalView.current
     val hapticsEnabled=LocalDeckVisuals.current.haptics
     fun tap(action:()->Unit) {
-        if(hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        if(hapticsEnabled) if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        else view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
         action()
     }
     val size=if(compact)44.dp else 52.dp
