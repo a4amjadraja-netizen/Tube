@@ -69,7 +69,7 @@ fun TubeDeckTheme(
     val lowRam = remember(context) { DevicePerformancePolicy.detect(context) }
     val constrained = lowRam || car || lowResource
     val effectivePerformance = if (nova) NovaPolicy.performance(novaIntensity, constrained) else if(independent) IndependentInterfaces.effects(interfaceMode,independentIntensity,constrained) else performance
-    val visuals = DeckVisualPolicy.visuals(effectivePerformance, lowRam, car || profile.surfaceStyle == DeckSurfaceStyle.AUTOMOTIVE, constrained, motion, ambient).copy(thumbnailRatio = if(customInterface) "Theme" else thumbnailRatio, sidebar = sidebar, haptics = haptics && !constrained)
+    val visuals = DeckVisualPolicy.visuals(effectivePerformance, lowRam, car || profile.surfaceStyle == DeckSurfaceStyle.AUTOMOTIVE, constrained, motion, ambient).copy(thumbnailRatio = thumbnailRatio, sidebar = sidebar, haptics = haptics && !constrained)
     val forcedDark = if (customInterface) null else when (appearanceMode) { "System" -> systemDark; "Dark" -> true; "Light" -> false; else -> null }
     val selectedBg = when (forcedDark) {
         true -> if (profile.surfaceStyle == DeckSurfaceStyle.OLED) 0xFF000000L else if (Color(profile.backgroundArgb.toInt()).luminance() < .5f) profile.backgroundArgb else if (profile.name.startsWith("YouTube")) 0xFF0F0F0FL else 0xFF151321L
