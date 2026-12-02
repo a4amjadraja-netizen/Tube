@@ -32,6 +32,7 @@ fun GlobalProgressBar(
 ) {
     val motion = LocalDeckVisuals.current.motion
     val profile = LocalDeckThemeProfile.current
+    val detail=com.drivedeck.tubedeck.ui.theme.InterfaceDetails.of(profile.name)
     val animated by animateFloatAsState(progress.coerceIn(0f,1f), animationSpec = if(motion) tween(240) else snap(), label = "global progress")
     AnimatedVisibility(
         visible = isVisible,
@@ -49,13 +50,13 @@ fun GlobalProgressBar(
         Box(
             modifier = modifier
                 .fillMaxWidth()
-                .height(3.5.dp)
+                .height(detail.progressHeight.dp)
                 .background(TubeDeckAccentCyan.copy(alpha = 0.2f))
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(fraction = animated.coerceIn(0.05f, 1f))
-                    .height(3.5.dp)
+                    .height(detail.progressHeight.dp)
                     .background(gradient)
             )
         }

@@ -53,6 +53,7 @@ fun PlaybackBackChoiceOverlay(
     pipLabel: String = "PiP",
     modifier: Modifier = Modifier
 ) {
+    val detail=com.drivedeck.tubedeck.ui.theme.InterfaceDetails.of(LocalDeckThemeProfile.current.name)
     val tvNavigation = isTvLikeNavigationDevice(LocalContext.current)
     val closeFocusRequester = remember { FocusRequester() }
     var visible by remember { mutableStateOf(true) }
@@ -64,7 +65,7 @@ fun PlaybackBackChoiceOverlay(
     }
     val alpha by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
-        animationSpec = if (LocalDeckVisuals.current.motion) tween(durationMillis = 280) else snap(),
+        animationSpec = if (LocalDeckVisuals.current.motion) tween(durationMillis = detail.motionMs) else snap(),
         label = "playback_choice_alpha"
     )
 
@@ -84,7 +85,7 @@ fun PlaybackBackChoiceOverlay(
             .navigationBarsPadding()
             .imePadding()
             .padding(start = 10.dp, end = 10.dp, bottom = 12.dp),
-        shape = RoundedCornerShape(LocalDeckThemeProfile.current.cornerRadiusDp.coerceAtLeast(4).dp),
+        shape = RoundedCornerShape(detail.radius.dp),
         color = TubeDeckSurface,
         contentColor = TubeDeckTextPrimary,
         tonalElevation = 6.dp
@@ -93,6 +94,7 @@ fun PlaybackBackChoiceOverlay(
             modifier = Modifier.background(Color.Transparent).padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
+            @Composable fun CloseAction() {
             OutlinedButton(
                 onClick = onCloseVideo,
                 modifier = Modifier.focusRequester(closeFocusRequester).tvInputHighlight(),
@@ -102,6 +104,8 @@ fun PlaybackBackChoiceOverlay(
                 Spacer(Modifier.width(3.dp))
                 Text("Close", fontSize = 10.5.sp)
             }
+            }
+            @Composable fun AudioAction() {
             OutlinedButton(
                 onClick = onAudioOnly,
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = TubeDeckAccentCyan)
@@ -110,6 +114,8 @@ fun PlaybackBackChoiceOverlay(
                 Spacer(Modifier.width(3.dp))
                 Text("Audio", fontSize = 10.5.sp)
             }
+            }
+            @Composable fun PipAction() {
             OutlinedButton(
                 onClick = onPictureInPicture,
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = TubeDeckAccentMint)
@@ -117,6 +123,12 @@ fun PlaybackBackChoiceOverlay(
                 Icon(Icons.Default.PictureInPictureAlt, contentDescription = pipLabel)
                 Spacer(Modifier.width(3.dp))
                 Text(pipLabel, fontSize = 10.5.sp)
+            }
+            }
+            when(detail.exit) {
+                com.drivedeck.tubedeck.ui.theme.ExitArrangement.CLOSE_FIRST -> {CloseAction();AudioAction();PipAction()}
+                com.drivedeck.tubedeck.ui.theme.ExitArrangement.AUDIO_FIRST -> {AudioAction();CloseAction();PipAction()}
+                com.drivedeck.tubedeck.ui.theme.ExitArrangement.PIP_FIRST -> {PipAction();CloseAction();AudioAction()}
             }
         }
     }

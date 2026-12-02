@@ -25,20 +25,22 @@ fun CompactQualityDropdown(
 ) {
     var expanded by remember { mutableStateOf(false) }
     val choices = options.distinct()
+    val detail=com.drivedeck.tubedeck.ui.theme.InterfaceDetails.of(com.drivedeck.tubedeck.ui.theme.LocalDeckThemeProfile.current.name)
+    val shape=RoundedCornerShape(detail.radius.dp)
     Box(modifier.fillMaxWidth()) {
-        OutlinedButton(
-            onClick = { expanded = true },
-            enabled = choices.isNotEmpty(),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .tvInputHighlight(RoundedCornerShape(10.dp)).testTag("quality_dropdown"),
-            shape = RoundedCornerShape(10.dp)
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(label, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val trigger=Modifier.fillMaxWidth().heightIn(min=48.dp).tvInputHighlight(shape).testTag("quality_dropdown")
+        @Composable fun ValueRow() {
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                Text(label,modifier=Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis)
                 Spacer(Modifier.width(8.dp))
-                Text(display(selected), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Icon(Icons.Default.ArrowDropDown, contentDescription = "Select $label")
+                Text(display(selected),maxLines=1,overflow=TextOverflow.Ellipsis)
+                Icon(Icons.Default.ArrowDropDown,contentDescription="Select $label")
             }
+        }
+        when(detail.quality) {
+            com.drivedeck.tubedeck.ui.theme.QualityPresentation.OUTLINE -> OutlinedButton(onClick={expanded=true},enabled=choices.isNotEmpty(),modifier=trigger,shape=shape){ValueRow()}
+            com.drivedeck.tubedeck.ui.theme.QualityPresentation.FILLED -> FilledTonalButton(onClick={expanded=true},enabled=choices.isNotEmpty(),modifier=trigger,shape=shape){ValueRow()}
+            com.drivedeck.tubedeck.ui.theme.QualityPresentation.TEXT -> TextButton(onClick={expanded=true},enabled=choices.isNotEmpty(),modifier=trigger,shape=shape){ValueRow()}
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false },
             modifier = Modifier.heightIn(max = 320.dp).widthIn(min = 160.dp)) {

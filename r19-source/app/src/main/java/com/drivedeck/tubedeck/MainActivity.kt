@@ -1466,13 +1466,14 @@ class MainActivity : ComponentActivity() {
                             val compact = miniPlayer && !isPipMode
                             val miniWidth = (maxWidth * miniWidthFraction).coerceAtLeast(minOf(180.dp, maxWidth)).coerceAtMost(minOf(340.dp, maxWidth))
                             val motion = com.drivedeck.tubedeck.ui.theme.LocalDeckVisuals.current.motion && !isPipMode && !settings.xyAutoCompatibilityMode
-                            val miniRadius = com.drivedeck.tubedeck.ui.theme.LocalDeckThemeProfile.current.cornerRadiusDp.dp
-                            val inset = if (compact) minOf(6.dp, maxWidth / 4, maxHeight / 4) else 0.dp
+                            val miniDetail=com.drivedeck.tubedeck.ui.theme.InterfaceDetails.of(LocalDeckThemeProfile.current.name)
+                            val miniRadius = miniDetail.radius.dp
+                            val inset = if (compact) minOf(miniDetail.miniInset.dp, maxWidth / 4, maxHeight / 4) else 0.dp
                             val targetWidth = if (compact) minOf(miniWidth, (maxWidth - inset * 2).coerceAtLeast(0.dp)) else maxWidth
-                            val targetHeight = if (compact) minOf(targetWidth * (9f / 16f) + 48.dp, (maxHeight - inset * 2).coerceAtLeast(0.dp)) else maxHeight
+                            val targetHeight = if (compact) minOf(targetWidth * (9f / 16f) + miniDetail.miniHeight.dp, (maxHeight - inset * 2).coerceAtLeast(0.dp)) else maxHeight
                             val targetX = if (!compact) 0.dp else if (miniAtEnd) (maxWidth - targetWidth - inset).coerceAtLeast(0.dp) else inset
                             val targetY = if (!compact) 0.dp else if (miniAtBottom) (maxHeight - targetHeight - inset).coerceAtLeast(0.dp) else inset
-                            val animation = if (motion) androidx.compose.animation.core.tween<androidx.compose.ui.unit.Dp>(220) else androidx.compose.animation.core.snap()
+                            val animation = if (motion) androidx.compose.animation.core.tween<androidx.compose.ui.unit.Dp>(miniDetail.motionMs) else androidx.compose.animation.core.snap()
                             val animatedWidth by androidx.compose.animation.core.animateDpAsState(targetWidth, animation, label = "mini-player width")
                             val animatedHeight by androidx.compose.animation.core.animateDpAsState(targetHeight, animation, label = "mini-player height")
                             val animatedX by androidx.compose.animation.core.animateDpAsState(targetX, animation, label = "mini-player horizontal position")
@@ -1599,7 +1600,7 @@ class MainActivity : ComponentActivity() {
                                     }.clickable { navigateTo(ActiveScreen.PLAYER) })
                                 }
                                 androidx.compose.animation.AnimatedVisibility(visible = compact, enter = if (motion) androidx.compose.animation.expandVertically() else androidx.compose.animation.EnterTransition.None, exit = if (motion) androidx.compose.animation.shrinkVertically() else androidx.compose.animation.ExitTransition.None) {
-                                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Row(Modifier.fillMaxWidth().heightIn(min = miniDetail.miniHeight.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text(playingMedia?.title.orEmpty(), modifier = Modifier.weight(1f).clickable { navigateTo(ActiveScreen.PLAYER) }, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
                                     TextButton(onClick = { miniToggleGeneration += 1 }, contentPadding = PaddingValues(2.dp)) { Text(if (miniPlaying) "Pause" else "Play") }
                                     TextButton(onClick = { closeEmbedded() }, contentPadding = PaddingValues(2.dp)) { Text("×") }

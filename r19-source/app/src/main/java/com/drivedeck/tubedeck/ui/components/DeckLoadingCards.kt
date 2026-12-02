@@ -23,10 +23,17 @@ fun DeckLoadingCard(modifier: Modifier = Modifier) {
             animationSpec = infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "loading opacity")
         value
     } else .75f
-    val shape = RoundedCornerShape(profile.cornerRadiusDp.dp)
-    Column(modifier.alpha(opacity), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(shape).background(TubeDeckSurfaceHighlight))
-        Box(Modifier.fillMaxWidth(.9f).height(12.dp).clip(RoundedCornerShape(4.dp)).background(TubeDeckSurfaceHighlight))
-        Box(Modifier.fillMaxWidth(.6f).height(10.dp).clip(RoundedCornerShape(4.dp)).background(TubeDeckSurfaceVariant))
+    val detail=InterfaceDetails.of(profile.name)
+    val shape = RoundedCornerShape(detail.radius.dp)
+    @Composable fun Line(f:Float=1f,h:Int=10) { Box(Modifier.fillMaxWidth(f).height(h.dp).clip(shape).background(TubeDeckSurfaceHighlight)) }
+    @Composable fun Poster(m:Modifier=Modifier) {Box(m.aspectRatio(16f/9f).clip(shape).background(TubeDeckSurfaceHighlight))}
+    Column(modifier.alpha(opacity),verticalArrangement=Arrangement.spacedBy(detail.spacing.coerceIn(4,12).dp)) {
+        when(detail.loading) {
+            LoadingComposition.POSTER -> {Poster(Modifier.fillMaxWidth());Line(.9f,12);Line(.6f)}
+            LoadingComposition.ROW -> Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){Poster(Modifier.width(92.dp));Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(6.dp)){Line(.95f,12);Line(.7f);Line(.4f)}}
+            LoadingComposition.GRID -> {Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){repeat(2){Poster(Modifier.weight(1f))}};Line(.72f,12)}
+            LoadingComposition.LINE -> {repeat(3){Line(if(it==2).56f else .94f,if(it==0)14 else 8)}}
+            LoadingComposition.FEATURE -> {Poster(Modifier.fillMaxWidth(.85f));Line(.42f,16);Line(.75f)}
+        }
     }
 }

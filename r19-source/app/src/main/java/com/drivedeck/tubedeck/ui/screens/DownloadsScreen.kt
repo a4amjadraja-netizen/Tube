@@ -40,6 +40,8 @@ import coil.compose.AsyncImage
 import com.drivedeck.tubedeck.data.model.*
 import com.drivedeck.tubedeck.data.repository.DownloadQueuePolicy
 import com.drivedeck.tubedeck.ui.components.tvInputHighlight
+import com.drivedeck.tubedeck.ui.components.InterfaceEmptyState
+import com.drivedeck.tubedeck.ui.components.InterfaceSectionHeader
 import com.drivedeck.tubedeck.ui.theme.*
 import java.text.DateFormat
 import java.util.Date
@@ -84,7 +86,7 @@ fun DownloadsScreen(
     var confirmDeleteAll by rememberSaveable { mutableStateOf(false) }
     var selectedFileIds by remember { mutableStateOf(setOf<String>()) }
     var confirmDeleteFiles by remember { mutableStateOf(setOf<String>()) }
-    var vaultListView by rememberSaveable(profile.name) { mutableStateOf(profile.name == "AXIS") }
+    var vaultListView by rememberSaveable(profile.name) { mutableStateOf(InterfaceDetails.of(profile.name).initialList) }
     val landscapeVault = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     var librarySearch by rememberSaveable { mutableStateOf("") }
     var librarySort by rememberSaveable { mutableStateOf("Newest") }
@@ -134,41 +136,9 @@ fun DownloadsScreen(
         ) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = if (landscapeVault) 2.dp else 8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(Icons.Default.DownloadForOffline, contentDescription = null, tint = TubeDeckAccentCyan)
-                        Text(
-                            if(nova) "N / Transfer studio" else identity.library,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TubeDeckTextPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { showNewDownload = !showNewDownload }) {
-                            Icon(
-                                Icons.Default.Add,
-                                contentDescription = null,
-                                modifier = Modifier.size(17.dp)
-                            )
-                            Spacer(Modifier.width(3.dp))
-                            Text("New download", fontSize = 11.sp)
-                        }
-                        IconButton(onClick = onClose) {
-                            Icon(Icons.Default.Close, contentDescription = "Close", tint = TubeDeckTextSecondary)
-                        }
-                    }
-                }
+                InterfaceSectionHeader(if(nova)"N / Transfer studio" else identity.library,Icons.Default.DownloadForOffline,onClose,action={
+                    TextButton(onClick={showNewDownload=!showNewDownload}){Icon(Icons.Default.Add,null);Text("New download",fontSize=11.sp)}
+                })
 
                 if(nova && !landscapeVault) {
                     Row(Modifier.fillMaxWidth().padding(vertical=5.dp),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
@@ -370,7 +340,7 @@ fun DownloadsScreen(
                         if (fileOperationBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
                         if (filteredList.isEmpty()) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text(if (offlineMediaList.isEmpty()) "No downloaded media yet. Use New download to get started." else "No matching media", color = TubeDeckTextSecondary)
+                                InterfaceEmptyState(if (offlineMediaList.isEmpty()) "No downloaded media yet. Use New download to get started." else "No matching media")
                             }
                         } else if (vaultListView) {
                             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -573,7 +543,7 @@ fun DownloadsScreen(
                         }
                         if (downloadHistory.isEmpty()) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text("No download activity yet", color = TubeDeckTextSecondary)
+                                InterfaceEmptyState("No download activity yet")
                             }
                         } else {
                             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {

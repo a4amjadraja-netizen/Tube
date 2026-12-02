@@ -47,6 +47,8 @@ import com.drivedeck.tubedeck.data.model.TubeDeckSettings
 import com.drivedeck.tubedeck.player.YtDlpUpdateManager
 import com.drivedeck.tubedeck.player.PlaybackDiagnostics
 import com.drivedeck.tubedeck.ui.components.CompactQualityDropdown
+import com.drivedeck.tubedeck.ui.components.InterfaceSectionHeader
+import com.drivedeck.tubedeck.ui.components.InterfaceToggle
 import com.drivedeck.tubedeck.ui.components.tvInputHighlight
 import com.drivedeck.tubedeck.ui.components.RemoteInputTrainingDialog
 import com.drivedeck.tubedeck.data.repository.TubeDeckRepository
@@ -333,33 +335,14 @@ fun SettingsScreen(
             .deckBackdrop()
             .statusBarsPadding()
     ) {
-        // Top Header
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = TubeDeckSurface,
-            tonalElevation = 4.dp
-        ) {
-            Row(
-                modifier = Modifier.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Default.Settings, contentDescription = null, tint = TubeDeckAccentCyan)
-                    Text("Settings", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TubeDeckTextPrimary)
-                }
-                IconButton(onClick = onClose) {
-                    Icon(Icons.Default.Close, contentDescription = "Close", tint = TubeDeckTextSecondary)
-                }
-            }
-        }
-
+        val detail=InterfaceDetails.of(LocalDeckThemeProfile.current.name)
+        InterfaceSectionHeader(detail.settingsTitle,Icons.Default.Settings,onClose)
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(detail.spacing.dp),
+            verticalArrangement = Arrangement.spacedBy(detail.spacing.dp)
         ) {
             if(interfaceMode == "NOVA") {
                 Text("N / CONTROL CENTER",fontFamily=androidx.compose.ui.text.font.FontFamily.Monospace,fontSize=12.sp,letterSpacing=2.sp,color=TubeDeckAccentCyan)
@@ -1275,10 +1258,7 @@ private fun ModeSelector(selectedMode: DownloadMode, onSelect: (DownloadMode) ->
 
 @Composable
 private fun ToggleRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, modifier = Modifier.weight(1f).padding(end = 8.dp), color = TubeDeckTextPrimary, fontSize = 14.sp)
-        Switch(checked = checked, onCheckedChange = onCheckedChange, colors = SwitchDefaults.colors(checkedTrackColor = TubeDeckAccentCyan))
-    }
+    InterfaceToggle(label,checked,onCheckedChange)
 }
 
 @Composable

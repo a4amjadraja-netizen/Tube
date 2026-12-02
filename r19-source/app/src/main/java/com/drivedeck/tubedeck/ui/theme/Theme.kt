@@ -160,11 +160,8 @@ fun TubeDeckTheme(
 
     val baseDensity = LocalDensity.current
     val family = profile.fontFamily
-    val typeRatio = when (profile.homeLayout) {
-        DeckHomeLayout.TEXT_FIRST, DeckHomeLayout.DESKTOP_GRID -> 0.90f
-        DeckHomeLayout.TV_SHELVES, DeckHomeLayout.FOCUS_SPOTLIGHT -> 1.08f
-        else -> 1f
-    }
+    val detail = InterfaceDetails.of(profile.name)
+    val typeRatio = detail.typeScale
     val typography = Typography(
         displayLarge = TextStyle(fontFamily = family, fontSize = (42 * typeRatio).sp, fontWeight = FontWeight.Bold),
         headlineMedium = TextStyle(fontFamily = family, fontSize = (25 * typeRatio).sp, fontWeight = FontWeight.SemiBold),
@@ -197,7 +194,7 @@ fun TubeDeckTheme(
         MaterialTheme(colorScheme = scheme, typography = typography, shapes = shapes) {
             ProvideTextStyle(typography.bodyMedium) {
                 // Keep the original content composition alive: animate the palette layer, not the player.
-                val tint by animateColorAsState(background, animationSpec = if (visuals.motion) tween(240) else snap(), label = "theme background")
+                val tint by animateColorAsState(background, animationSpec = if (visuals.motion) tween(InterfaceDetails.animation(profile.name,true)) else snap(), label = "theme background")
                 Box(Modifier.fillMaxSize().background(tint)) { content(); DeckSceneOverlays(sceneMotion) }
             }
         }

@@ -157,19 +157,14 @@ fun DownloadModal(
 
     Dialog(onDismissRequest = onDismiss) {
         DeckDialogGlass()
-        val dialogShape = RoundedCornerShape(LocalDeckThemeProfile.current.cornerRadiusDp.coerceIn(8,24).dp)
+        val detail=InterfaceDetails.of(LocalDeckThemeProfile.current.name)
+        val dialogShape = RoundedCornerShape(detail.radius.dp)
         Surface(
             modifier = Modifier.fillMaxWidth().wrapContentHeight().clip(dialogShape).border(1.dp, TubeDeckBorder, dialogShape),
             shape = dialogShape, color = TubeDeckSurface, contentColor = TubeDeckTextPrimary
         ) {
-            Column(modifier = Modifier.padding(20.dp).fillMaxWidth().verticalScroll(rememberScrollState())) {
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Icon(if (isPlaylist) Icons.Default.VideoLibrary else Icons.Default.Download, null, tint = TubeDeckAccentCyan)
-                        Text(if (isPlaylist) "Playlist Downloader" else "Media Downloader", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    }
-                    IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, null, tint = Color.Gray) }
-                }
+            Column(modifier = Modifier.padding(detail.spacing.dp).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                InterfaceSectionHeader(if(isPlaylist)"Playlist Downloader" else "Media Downloader",if(isPlaylist)Icons.Default.VideoLibrary else Icons.Default.Download,onDismiss)
 
                 Spacer(modifier = Modifier.height(12.dp))
                 // When the downloader is opened from an on-video action the source URL is
