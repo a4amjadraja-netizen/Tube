@@ -493,7 +493,6 @@ fun DriveDeckScreen(
                                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     val featured = onlineSections.firstNotNullOfOrNull { it.second.firstOrNull() }
                                     if (featured != null) {
-                                        Text("NOW SHOWING", color = TubeDeckActionText, fontSize = 13.sp, letterSpacing = 3.sp, fontWeight = FontWeight.Bold)
                                         Surface(shape = RoundedCornerShape(12.dp), color = TubeDeckSurface) {
                                             Column(Modifier.clickable { onOpenVideo(featured) }) {
                                                 VideoThumbnail(featured, Modifier.fillMaxWidth().aspectRatio(2.2f))
@@ -591,7 +590,6 @@ private fun PremiumHomeDashboard(
                     modifier = Modifier.fillMaxSize())
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha=.88f)))))
                 Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
-                    Text("FEATURED", color = Color.White.copy(alpha=.82f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Text(video.title, color = Color.White, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, softWrap = true, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.PlayArrow, "Play", tint = Color.White, modifier = Modifier.size(24.dp))
@@ -615,8 +613,6 @@ private fun PremiumHomeDashboard(
                 DeckHomeLayout.FEED_COLUMNS -> {
                     AuroraAtmosphere(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("Aurora", color = TubeDeckTextPrimary, fontSize = 30.sp, fontWeight = FontWeight.Light, letterSpacing = 1.5.sp)
-                            Text("YOUR PERSONAL VIDEO SPACE", color = TubeDeckActionText, fontSize = 10.sp, letterSpacing = 2.sp)
                             Categories()
                             feature?.let { Feature(it, Modifier.fillMaxWidth()) }
                         }
@@ -626,11 +622,9 @@ private fun PremiumHomeDashboard(
                     } }
                 }
                 DeckHomeLayout.TV_SHELVES -> {
-                    Text("Watch on the big screen", color=TubeDeckTextPrimary, fontSize=28.sp, fontWeight=FontWeight.Bold)
                     sections.forEach { (name,videos) -> Lane(name,videos,if(wide) 300.dp else 228.dp) }
                 }
                 DeckHomeLayout.OLED_LIBRARY -> {
-                    Text("Your media", color = TubeDeckTextPrimary, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
                     Categories()
                     selected?.let { (name,videos) ->
                         PagedVideoRows(name,videos,onOpenVideo,{onLoadMore(name)},pageVersions[name] ?: 0L,
@@ -639,13 +633,11 @@ private fun PremiumHomeDashboard(
                     // A single minimalist list, selected by category.
                 }
                 DeckHomeLayout.EXPRESSIVE_DASHBOARD -> {
-                    Text("Discover something new", color = TubeDeckTextPrimary, fontSize = 27.sp, lineHeight = 33.sp, fontWeight = FontWeight.Bold)
                     Categories()
                     feature?.let { video ->
                         if (wide) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
                             Feature(video, Modifier.weight(1.3f))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("Picked for you", color = TubeDeckActionText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                                 Text(video.title, color = TubeDeckTextPrimary, fontSize = 18.sp, softWrap = true)
                                 FilledTonalButton(onClick = {onOpenVideo(video)}) { Icon(Icons.Default.PlayArrow,null); Text("Watch now") }
                             }

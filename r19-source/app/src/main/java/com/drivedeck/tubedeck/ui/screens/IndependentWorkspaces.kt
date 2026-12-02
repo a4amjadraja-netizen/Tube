@@ -66,7 +66,7 @@ internal fun IndependentWorkspace(
     @Composable fun Search() {
         SearchAssistField(query=query,onQueryChange=onQuery,onSearch=onSearch,recentSearches=recent,
             onRemoveRecentSearch=removeRecent,onClearRecentSearches=clearRecent,
-            placeholder=if(axis)"Find video / paste link" else "Find your next story",
+            placeholder="Search videos",
             modifier=Modifier.fillMaxWidth())
     }
     @Composable fun FeedButtons(vertical:Boolean) {
@@ -90,10 +90,15 @@ internal fun IndependentWorkspace(
     }
     @Composable fun OfflineShelf() {
         Row(verticalAlignment=Alignment.CenterVertically) {
-            Text(if(axis)"LOCAL STORAGE" else "Your private collection",modifier=Modifier.weight(1f),fontWeight=FontWeight.Bold)
+            Text("Offline",modifier=Modifier.weight(1f),fontWeight=FontWeight.Bold)
             TextButton(onClick=openDownloads){Text("Open library")}
         }
-        LazyRow(horizontalArrangement=Arrangement.spacedBy(gap)) {
+        if(listView) Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
+            offline.take(12).forEach { media -> Row(Modifier.fillMaxWidth().tvInputHighlight().clickable{playOffline(media)}.padding(5.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                AsyncImage(model=media.thumbnailUrl,contentDescription=null,contentScale=ContentScale.Crop,modifier=Modifier.size(92.dp,52.dp).clip(shape))
+                Text(media.title,modifier=Modifier.weight(1f),fontSize=13.sp,softWrap=true)
+            } }
+        } else LazyRow(horizontalArrangement=Arrangement.spacedBy(gap)) {
             items(offline.take(12),key={it.id}) { media ->
                 Column(Modifier.width(if(axis)112.dp else 156.dp).tvInputHighlight().clickable{playOffline(media)}.padding(4.dp)) {
                     AsyncImage(model=media.thumbnailUrl,contentDescription=null,contentScale=ContentScale.Crop,modifier=Modifier.fillMaxWidth().aspectRatio(16f/9f).clip(shape))
@@ -107,7 +112,6 @@ internal fun IndependentWorkspace(
         if(axis) {
             Column(Modifier.fillMaxSize().padding(gap),verticalArrangement=Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment=Alignment.CenterVertically) {
-                    Text("AXIS",fontFamily=FontFamily.Monospace,fontWeight=FontWeight.Bold,fontSize=20.sp,color=TubeDeckActionText)
                     Spacer(Modifier.weight(1f))
                     ViewToggle()
                     IconButton(onClick=refresh){Icon(Icons.Default.Refresh,"Refresh")}
@@ -117,7 +121,6 @@ internal fun IndependentWorkspace(
                 if(!wide) FeedButtons(false)
                 Row(Modifier.weight(1f).fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(gap)) {
                     if(wide) Column(Modifier.width(if(intensity=="Premium")174.dp else 142.dp).fillMaxHeight().background(TubeDeckSurface).padding(5.dp)) {
-                        Text("SOURCE INDEX",fontSize=10.sp,color=TubeDeckTextSecondary,fontFamily=FontFamily.Monospace)
                         FeedButtons(true)
                         HorizontalDivider()
                         TextButton(onClick=openDownloads){Text("Offline ("+offline.size+")")}
@@ -145,10 +148,7 @@ internal fun IndependentWorkspace(
             LazyColumn(Modifier.fillMaxSize().testTag("aura_discovery_canvas"),contentPadding=PaddingValues(gap),verticalArrangement=Arrangement.spacedBy(gap)) {
                 item("masthead") {
                     Row(verticalAlignment=Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("A U R A",fontSize=12.sp,letterSpacing=3.sp,color=TubeDeckActionText)
-                            Text(if(searching)"Discover" else "The art of watching",fontFamily=FontFamily.Serif,fontSize=if(intensity=="Premium")30.sp else 23.sp,fontWeight=FontWeight.Bold)
-                        }
+                        Spacer(Modifier.weight(1f))
                         IconButton(onClick={searchOpen=!searchOpen}){Icon(Icons.Default.Search,"Discover search")}
                         ViewToggle()
                         IconButton(onClick=refresh){Icon(Icons.Default.Refresh,"Refresh")}
@@ -165,7 +165,7 @@ internal fun IndependentWorkspace(
                         else if(selected=="History")TextButton(onClick=clearHistory){Text("Clear history")}
                     }
                     if(searching && resultStatus.isNotBlank())Text(resultStatus,color=TubeDeckTextSecondary)
-                    if(videos.isEmpty())Text(if(selected in loading)"Loading…" else "Nothing here yet",color=TubeDeckTextSecondary)
+                    if(videos.isEmpty())Text(if(selected in loading)"Loading…" else "No videos",color=TubeDeckTextSecondary)
                 }
                 if(listView) items(videos,key={it.videoId}) { video ->
                     Row(Modifier.fillMaxWidth().clip(shape).background(TubeDeckSurface).clickable{play(video)}.padding(9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) { AsyncImage(model=video.thumbnailUrl,contentDescription=null,contentScale=ContentScale.Crop,modifier=Modifier.size(112.dp,64.dp).clip(shape));Column(Modifier.weight(1f)){Text(video.title,fontFamily=FontFamily.Serif,fontSize=17.sp,softWrap=true);Text(video.channelTitle,color=TubeDeckTextSecondary,fontSize=11.sp)};Icon(Icons.Default.PlayCircle,"Play",tint=TubeDeckActionText) }
@@ -206,7 +206,6 @@ internal fun IndependentWorkspace(
     Column(Modifier.fillMaxWidth().clip(shape).background(TubeDeckSurface).tvInputHighlight().clickable{play(video)}) {
         Box(Modifier.fillMaxWidth().aspectRatio(if(intensity=="Lite")2.5f else if(intensity=="Premium")1.8f else 2.1f)) {
             AsyncImage(model=video.thumbnailUrl,contentDescription=video.title,contentScale=ContentScale.Crop,modifier=Modifier.fillMaxSize())
-            Text("EDITOR'S PICK",color=Color.White,fontSize=11.sp,modifier=Modifier.align(Alignment.TopStart).padding(10.dp).background(Color.Black.copy(alpha=.8f)).padding(5.dp))
             Icon(Icons.Default.PlayCircle,"Play feature",tint=Color.White,modifier=Modifier.align(Alignment.BottomEnd).padding(12.dp).size(48.dp))
         }
         Text(video.title,fontFamily=FontFamily.Serif,fontSize=if(intensity=="Premium")26.sp else 19.sp,softWrap=true,modifier=Modifier.padding(12.dp))

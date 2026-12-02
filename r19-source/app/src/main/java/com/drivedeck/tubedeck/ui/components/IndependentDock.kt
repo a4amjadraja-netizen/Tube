@@ -40,7 +40,6 @@ import com.drivedeck.tubedeck.ui.theme.*
         }
     }
     if(vertical) Column(modifier.width(profile.navigationRailWidthDp.dp).fillMaxHeight().background(TubeDeckBackground).border(1.dp,TubeDeckBorder).verticalScroll(rememberScrollState()).padding(4.dp).testTag(if(axis)"axis_command_rail" else "aura_side_dock"),verticalArrangement=Arrangement.spacedBy(5.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-        Text(mode,fontWeight=FontWeight.Bold,color=TubeDeckActionText,fontSize=12.sp)
         destinations.indices.forEach{Destination(it,Modifier.fillMaxWidth())}
     } else Box(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=if(axis)3.dp else 12.dp,vertical=4.dp).testTag(if(axis)"axis_command_strip" else "aura_floating_dock")) {
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(if(axis)2.dp else 30.dp)).background(TubeDeckSurface).border(1.dp,TubeDeckBorder,RoundedCornerShape(if(axis)2.dp else 30.dp)).padding(4.dp),horizontalArrangement=Arrangement.spacedBy(4.dp)) {

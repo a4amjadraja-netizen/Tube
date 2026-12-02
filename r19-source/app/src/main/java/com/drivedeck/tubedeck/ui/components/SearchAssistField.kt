@@ -197,7 +197,6 @@ private fun SearchWorkspace(
               val wide = SearchLayoutPolicy.showWorkspaceVoice(maxWidth.value.toInt())
               val showClear = SearchLayoutPolicy.showWorkspaceClear(maxWidth.value.toInt())
               Column(Modifier.fillMaxSize()) {
-                if(profile.name !in setOf("YouTube Classic","YouTube Desktop","NOVA") && configuration.screenHeightDp>=480) Text(StandardIdentities.of(profile.name).title.uppercase(),fontFamily=profile.fontFamily,fontSize=12.sp,letterSpacing=1.sp,color=TubeDeckActionText,modifier=Modifier.padding(horizontal=16.dp,vertical=7.dp))
                 Box(Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically) {

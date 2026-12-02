@@ -80,16 +80,13 @@ internal fun NovaWorkspace(
         LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(layout.gap.dp),verticalArrangement=Arrangement.spacedBy(layout.gap.dp)) {
             item("command") {
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        Text("N O V A  /  "+layout.name.uppercase(),color=NovaLime,fontFamily=FontFamily.Monospace,fontSize=10.sp,letterSpacing=1.sp)
-                        Text(if(resultQuery.isNotBlank()) "Explore" else "Your orbit",color=NovaPaper,fontSize=if(wide) 25.sp else 30.sp,fontWeight=FontWeight.Bold)
-                    }
+                    Spacer(Modifier.weight(1f))
                     IconButton(onClick={listView=!listView}) { Icon(if(listView)Icons.Default.GridView else Icons.Default.ViewList,if(listView)"Switch to tiles" else "Switch to list",tint=NovaLime) }
                     IconButton(onClick=refresh) { Icon(Icons.Default.Refresh,"Refresh workspace",tint=NovaMuted) }
                     GoogleAccountButton(account=account,onClick=onAccount)
                 }
                 SearchAssistField(query=query,onQueryChange=onQuery,onSearch=onSearch,recentSearches=recent,
-                    onRemoveRecentSearch=removeRecent,onClearRecentSearches=clearRecent,placeholder="Command / find a video or paste a link",
+                    onRemoveRecentSearch=removeRecent,onClearRecentSearches=clearRecent,placeholder="Search videos or paste a link",
                     modifier=Modifier.fillMaxWidth().border(1.dp,NovaLine,RoundedCornerShape(5.dp)))
             }
             if(resultQuery.isNotBlank()) {
@@ -114,8 +111,7 @@ internal fun NovaWorkspace(
                         Text("PINNED TOPICS",color=NovaLime,fontFamily=FontFamily.Monospace,fontSize=11.sp,modifier=Modifier.weight(1f))
                         TextButton(onClick={pinDraft="";pinEditor=true}){Icon(Icons.Default.Add,null);Text("Pin")}
                     }
-                    if(library.topics.isEmpty()) Text("Keep your favorite searches one tap away.",color=NovaMuted,fontSize=12.sp)
-                    else LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                    if(library.topics.isNotEmpty()) LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                         items(library.topics,key={it}) { topic ->
                             Surface(shape=RoundedCornerShape(5.dp),color=NovaPanel) {
                                 Row(verticalAlignment=Alignment.CenterVertically) {
@@ -144,7 +140,6 @@ internal fun NovaWorkspace(
                     } else NovaSpotlight(feature,play,Modifier.fillMaxWidth())
                 }
                 item("collections") {
-                    Text("CONTENT INDEX",color=NovaLime,fontFamily=FontFamily.Monospace,fontSize=11.sp,letterSpacing=1.sp)
                     LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                         items(collections) { (name,_) ->
                             val label=when(name){"Relevant"->"For you";"History"->"Recent";else->name}
@@ -158,7 +153,7 @@ internal fun NovaWorkspace(
                         Text(chosen.first,color=NovaPaper,fontSize=22.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
                         if(collection=="History") TextButton(onClick=clearHistory){Text("Clear history")}
                     }
-                    if(chosen.second.isEmpty()) Text(if(collection in loading) "Loading…" else "Nothing here yet. Search to discover something new.",color=NovaMuted,fontSize=13.sp)
+                    if(chosen.second.isEmpty()) Text(if(collection in loading) "Loading…" else "No videos",color=NovaMuted,fontSize=13.sp)
                 }
                 items(collectionRows) { row -> NovaTileRow(row,columns,play,laterIds,store::toggleLater,listView) }
                 if(collection!="Live" && collection!="Watch later" && collection !in exhausted) item("more") {
@@ -180,7 +175,6 @@ internal fun NovaWorkspace(
                             Icon(Icons.Default.PlayArrow,"Play offline",tint=NovaLime)
                         }
                     }
-                    if(offline.isEmpty()) Text("Your saved media is accessible in the offline library.",color=NovaMuted,fontSize=12.sp)
                 }
             }
         }
@@ -202,10 +196,9 @@ internal fun NovaWorkspace(
         Box(Modifier.fillMaxWidth().aspectRatio(layout.spotlightRatio).background(NovaInk).then(if(video!=null) Modifier.deckArtworkSource(video.thumbnailUrl).tvInputHighlight().clickable{play(video)} else Modifier)) {
             if(video!=null) AsyncImage(model=video.thumbnailUrl,contentDescription=video.title,contentScale=ContentScale.Crop,modifier=Modifier.fillMaxSize())
             if(layout.name!="Lite") Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent,Color.Black.copy(alpha=.68f)))))
-            Text("01   /   SPOTLIGHT",color=NovaPaper,fontFamily=FontFamily.Monospace,fontSize=11.sp,modifier=Modifier.align(Alignment.TopStart).padding(10.dp).background(NovaInk).padding(5.dp))
             if(video!=null) Icon(Icons.Default.PlayCircle,"Play spotlight",tint=NovaLime,modifier=Modifier.align(Alignment.BottomEnd).padding(10.dp).size(36.dp))
         }
-        Text(video?.title ?: "Discover your next great watch",color=NovaPaper,fontSize=when(layout.name){"Lite"->16.sp;"Premium"->28.sp;else->21.sp},fontWeight=FontWeight.SemiBold,softWrap=true,modifier=Modifier.padding(12.dp))
+        Text(video?.title ?: "No videos",color=NovaPaper,fontSize=when(layout.name){"Lite"->16.sp;"Premium"->28.sp;else->21.sp},fontWeight=FontWeight.SemiBold,softWrap=true,modifier=Modifier.padding(12.dp))
         if(video!=null) Text(video.channelTitle,color=NovaMuted,fontSize=12.sp,modifier=Modifier.padding(start=12.dp,bottom=12.dp))
     }
 }

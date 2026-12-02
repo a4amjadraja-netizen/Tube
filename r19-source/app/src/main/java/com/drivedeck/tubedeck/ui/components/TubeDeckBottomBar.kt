@@ -478,18 +478,12 @@ private fun NovaCommandDock(current: ActiveScreen, downloads: Int, navigate: (Ac
     if(vertical) {
         Column(base.width(railWidth).fillMaxHeight().background(palette.background).border(1.dp,palette.line)
             .verticalScroll(rememberScrollState()).padding(5.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)) {
-            Text("N /",fontFamily=androidx.compose.ui.text.font.FontFamily.Monospace,fontSize=22.sp,fontWeight=FontWeight.Bold,color=palette.action)
-            if(expanded && layout.name!="Lite")Text(layout.name.uppercase(),fontSize=9.sp,color=palette.muted)
             commands.forEachIndexed { i,(screen,label)->Command(i,screen,label,Modifier.fillMaxWidth()) }
             IconButton(onClick={expanded=!expanded},modifier=Modifier.size(44.dp)){Icon(if(expanded)Icons.Default.ChevronLeft else Icons.Default.ChevronRight,if(expanded)"Compact command index" else "Expand command index",tint=palette.action)}
             ToolbarPlacementChooser(placement,changePlacement,Modifier.size(44.dp))
         }
     } else {
         Column(base.fillMaxWidth().navigationBarsPadding().background(palette.background).border(1.dp,palette.line).padding(horizontal=6.dp,vertical=3.dp)) {
-            if(layout.name!="Lite")Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                Text("N / COMMAND INDEX",fontFamily=androidx.compose.ui.text.font.FontFamily.Monospace,fontSize=10.sp,fontWeight=FontWeight.Bold,color=palette.action,modifier=Modifier.weight(1f))
-                Text(layout.name.uppercase(),fontSize=9.sp,color=palette.muted)
-            }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically) {
                 commands.forEachIndexed { i,(screen,label)->Command(i,screen,label,Modifier.weight(if(screen==current && layout.name=="Premium")1.35f else 1f)) }
                 ToolbarPlacementChooser(placement,changePlacement,Modifier.size(40.dp))
@@ -551,7 +545,6 @@ private fun NovaCommandDock(current: ActiveScreen, downloads: Int, navigate: (Ac
         Column(modifier.width(profile.navigationRailWidthDp.coerceIn(64,116).dp).fillMaxHeight()
             .background(if(nav==StandardNav.MONO)TubeDeckBackground else TubeDeckSurface).verticalScroll(rememberScrollState()).padding(4.dp),
             horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(gap)) {
-            if(nav !in setOf(StandardNav.MONO,StandardNav.TEXT_MENU))Text(identity.title,color=TubeDeckActionText,fontSize=10.sp,fontFamily=profile.fontFamily,fontWeight=FontWeight.Bold,maxLines=2,textAlign=TextAlign.Center)
             destinations.indices.forEach { Item(it,Modifier.fillMaxWidth()) }
             ToolbarPlacementChooser(toolbarPlacement,changePlacement,Modifier.size(44.dp))
         }
@@ -561,7 +554,6 @@ private fun NovaCommandDock(current: ActiveScreen, downloads: Int, navigate: (Ac
             .then(if(floating)Modifier.padding(horizontal=8.dp,vertical=3.dp) else Modifier)
             .clip(shellShape).background(if(nav==StandardNav.MONO)TubeDeckBackground else TubeDeckSurface)
             .then(if(nav in setOf(StandardNav.GLASS,StandardNav.COCKPIT,StandardNav.CATALOG))Modifier.border(1.dp,TubeDeckBorder,shellShape) else Modifier).padding(4.dp)) {
-            if(nav in setOf(StandardNav.EDITORIAL,StandardNav.CATALOG,StandardNav.DIRECTORY) && placement!=DeckNavigationPlacement.TOP)Text(identity.title,color=TubeDeckActionText,fontFamily=profile.fontFamily,fontSize=10.sp,modifier=Modifier.padding(start=6.dp))
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(gap),verticalAlignment=Alignment.CenterVertically) {
                 destinations.indices.forEach { i ->Item(i,Modifier.weight(if(i==activeIndex && nav in setOf(StandardNav.SHOWCASE,StandardNav.EXPRESSIVE,StandardNav.MARQUEE))1.35f else 1f)) }
                 ToolbarPlacementChooser(toolbarPlacement,changePlacement,Modifier.size(40.dp))
