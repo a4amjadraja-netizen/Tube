@@ -240,7 +240,14 @@ class BlackoutInstrumentation : Instrumentation() {
         val original = repository.settings.value
         val output = File(checkNotNull(targetContext.getExternalFilesDir(null)), "r21-watch").apply { mkdirs() }
         val names = com.drivedeck.tubedeck.ui.theme.DeckThemeCatalog.presets.map { it.name } + listOf("NOVA", "AXIS", "AURA")
+        val originalAccelerometerRotation = runCatching { shellOutput("settings get system accelerometer_rotation").toInt() }.getOrDefault(1)
+        val originalUserRotation = runCatching { shellOutput("settings get system user_rotation").toInt() }.getOrDefault(0)
         try {
+            // PlayerScreen owns orientation while playback is visible. Keep its sensor policy
+            // enabled and rotate the emulator's locked user rotation; directly forcing the
+            // Activity orientation races PlayerScreen's LaunchedEffect and produces sideways
+            // landscape evidence even though the instrumentation reports a successful capture.
+            shellOutput("settings put system accelerometer_rotation 0")
             for (name in names) {
                 val independent = name in listOf("NOVA", "AXIS", "AURA")
                 val profile = com.drivedeck.tubedeck.ui.theme.DeckThemeCatalog.get(if(independent) original.appearancePreset else name)
@@ -250,15 +257,38 @@ class BlackoutInstrumentation : Instrumentation() {
                         appearancePreset=profile.name, themeAccentArgb=profile.accentArgb,
                         themeBackgroundArgb=profile.backgroundArgb, themeTextArgb=profile.textArgb,
                         themeAppearanceMode="Preset", desktopYoutubeUiEnabled=false,
-                        autoRotatePlayback=false, xyAutoCompatibilityMode=false, lowResourceMode=false,
+                        autoRotatePlayback=true, xyAutoCompatibilityMode=false, lowResourceMode=false,
                         novaIntensity="Balanced",axisIntensity="Balanced",auraIntensity="Balanced"))
                 }
-                val activity = launchNative(fixture, "Theme player fixture — "+name)
+                val activity = launchNative(fixture, "Theme player fixture — "+name, followSystemRotation = true)
                 try {
                     await("native player ready $name", 25_000L) { onMain { player(activity)?.duration?.let { it>1000L } == true } }
-                    for ((orientation,label) in listOf(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT to "portrait", ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE to "landscape")) {
-                        onMain { activity.requestedOrientation=orientation; player(activity)?.pause() }
-                        await("player orientation $name $label",15000L) { onMain { activity.resources.configuration.orientation == if(label=="portrait") android.content.res.Configuration.ORIENTATION_PORTRAIT else android.content.res.Configuration.ORIENTATION_LANDSCAPE } }
+                    for ((userRotation,label) in listOf(0 to "portrait", 1 to "landscape")) {
+                        onMain { player(activity)?.pause() }
+                        shellOutput("settings put system user_rotation $userRotation")
+                        var stableSince = -1L
+                        await("stable player orientation $name $label", 15_000L) {
+                            onMain {
+                                val expected = if (label == "portrait") android.content.res.Configuration.ORIENTATION_PORTRAIT
+                                    else android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                                val configMatches = activity.resources.configuration.orientation == expected
+                                val displayRotation = activity.display?.rotation
+                                val rotationMatches = if (label == "portrait") displayRotation == 0 || displayRotation == 2
+                                    else displayRotation == 1 || displayRotation == 3
+                                val decor = activity.window.decorView
+                                val boundsMatch = decor.width > 0 && decor.height > 0 &&
+                                    if (label == "portrait") decor.height > decor.width else decor.width > decor.height
+                                val sensorPolicyActive = activity.requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_SENSOR
+                                val matches = configMatches && rotationMatches && boundsMatch && sensorPolicyActive
+                                if (matches) {
+                                    if (stableSince < 0L) stableSince = SystemClock.uptimeMillis()
+                                    SystemClock.uptimeMillis() - stableSince >= 350L
+                                } else {
+                                    stableSince = -1L
+                                    false
+                                }
+                            }
+                        }
                         if(node("Black screen, continue audio")==null) {
                             val center=screenCenter()
                             tap(center.first,center.second)
@@ -266,14 +296,21 @@ class BlackoutInstrumentation : Instrumentation() {
                         awaitNode("Black screen, continue audio")
                         val bitmap=checkNotNull(uiAutomation.takeScreenshot())
                         try {
-                            check(bitmap.width>200 && bitmap.height>200)
+                            val imageOrientationMatches = if (label == "portrait") bitmap.height > bitmap.width else bitmap.width > bitmap.height
+                            check(imageOrientationMatches) {
+                                "Screenshot buffer orientation mismatch for $name $label: ${bitmap.width}x${bitmap.height}"
+                            }
                             File(output,name.replace(' ','-')+"-"+label+".png").outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG,100,it)) }
                         } finally { bitmap.recycle() }
-                        checkpoint("native player captured $name $label")
+                        checkpoint("native player captured $name $label with stable display rotation")
                     }
                 } finally { onMain { activity.finish() } }
             }
-        } finally { onMain { repository.updateSettings(original) } }
+        } finally {
+            runCatching { shellOutput("settings put system user_rotation $originalUserRotation") }
+            runCatching { shellOutput("settings put system accelerometer_rotation $originalAccelerometerRotation") }
+            onMain { repository.updateSettings(original) }
+        }
     }
 
     private fun matchingNode(description:String):AccessibilityNodeInfo? {
@@ -401,9 +438,13 @@ class BlackoutInstrumentation : Instrumentation() {
         sendStatus(0, Bundle().apply { putString("stream", "PASS: process restart retains blackout; single tap instantly restores without pausing playback.\n") })
     }
 
-    private fun launchNative(fixture: File, title: String): NativePlayerActivity {
+    private fun launchNative(
+        fixture: File,
+        title: String,
+        followSystemRotation: Boolean = false
+    ): NativePlayerActivity {
         val session = onMain {
-            repository.updateSettings(repository.settings.value.copy(autoRotatePlayback = false))
+            repository.updateSettings(repository.settings.value.copy(autoRotatePlayback = followSystemRotation))
             val registry = Class.forName("com.drivedeck.tubedeck.player.PlaybackSessionRegistry")
             registry.getMethod("open").invoke(registry.getField("INSTANCE").get(null)) as String
         }
@@ -414,8 +455,15 @@ class BlackoutInstrumentation : Instrumentation() {
             putExtra(NativePlayerActivity.EXTRA_TITLE, title)
             putExtra(NativePlayerActivity.EXTRA_MEDIA_URI, Uri.fromFile(fixture).toString())
         }) as NativePlayerActivity
-        onMain { activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+        if (!followSystemRotation) {
+            onMain { activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+        }
         return activity
+    }
+
+    private fun shellOutput(command: String): String {
+        val descriptor = uiAutomation.executeShellCommand(command)
+        return android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).bufferedReader().use { it.readText().trim() }
     }
 
     private fun currentMedia(activity: Activity) = invoke(activity, "getCurrentMedia", emptyArray(), emptyArray()) as OfflineMedia
