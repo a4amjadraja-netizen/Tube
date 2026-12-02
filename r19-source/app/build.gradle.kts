@@ -49,8 +49,8 @@ android {
         manifestPlaceholders["myTubeAppLabel"] = "@string/app_name"
         minSdk = 24
         targetSdk = 36
-        versionCode = 128
-        versionName = "2.1.9-r19-candidate"
+        versionCode = 129
+        versionName = "2.1.9-r23"
 
         testInstrumentationRunner = "com.drivedeck.tubedeck.BlackoutInstrumentation"
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
