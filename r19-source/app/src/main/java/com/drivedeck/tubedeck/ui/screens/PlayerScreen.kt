@@ -401,7 +401,7 @@ fun WebPlayer(
     var webViewGeneration by remember(media.id) { mutableIntStateOf(0) }
     val qualityRepository = com.drivedeck.tubedeck.data.repository.TubeDeckRepository.get(context)
     val qualitySettings by qualityRepository.settings.collectAsState()
-    val requestedWebQuality = GlobalVideoQuality.webLevel(qualitySettings.preferredPlaybackQualityHeight)
+    val requestedWebQuality = GlobalVideoQuality.webLevel(qualitySettings.effectivePlaybackQualityHeight)
     var webQualityView by remember { mutableStateOf<WebView?>(null) }
     LaunchedEffect(webQualityView, requestedWebQuality) {
         val view = webQualityView ?: return@LaunchedEffect
@@ -561,8 +561,8 @@ fun WebPlayer(
                 modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 68.dp, end = 12.dp)
             ) {
                 Column(Modifier.widthIn(max = 235.dp).background(TubeDeckSurface, RoundedCornerShape(12.dp)).padding(4.dp)) {
-                    CompactQualityDropdown(selected = GlobalVideoQuality.label(qualitySettings.preferredPlaybackQualityHeight), options = GlobalVideoQuality.options,
-                        onSelect = qualityRepository::setGlobalVideoQuality, label = "Global quality", display = GlobalVideoQuality::display)
+                    CompactQualityDropdown(selected = qualitySettings.playbackQualityOverride, options = GlobalVideoQuality.overrideOptions(),
+                        onSelect = qualityRepository::setPlaybackQualityOverride, label = "Playback quality", display = GlobalVideoQuality::display)
                     Text("Web quality is provider-controlled", color = TubeDeckTextSecondary, fontSize = 10.sp)
                     DownloadActionStrip(onDownloadVideo, onDownloadPlaylist)
                 }
@@ -1388,7 +1388,11 @@ fun NativeExoPlayer(
         exoPlayer.playWhenReady = wasPlaying
         controlsVisible = true
     }
-    fun switchQuality(height: Int?) = applyGlobalQuality(height ?: 0, true)
+    fun switchQuality(height: Int?) {
+        val repository=com.drivedeck.tubedeck.data.repository.TubeDeckRepository.get(context)
+        repository.setPlaybackQualityOverride(height?.let(GlobalVideoQuality::label) ?: GlobalVideoQuality.INHERIT)
+        applyGlobalQuality(repository.settings.value.effectivePlaybackQualityHeight,false)
+    }
     LaunchedEffect(preferredPlaybackQualityHeight) {
         if (preferredPlaybackQualityHeight != appliedQualityPreference) applyGlobalQuality(preferredPlaybackQualityHeight, false)
     }
@@ -2993,10 +2997,10 @@ fun NativeExoPlayer(
                                         expanded = showQualityMenu,
                                         onDismissRequest = { showQualityMenu = false }
                                     ) {
-                                        GlobalVideoQuality.options.forEach { choice ->
+                                        GlobalVideoQuality.overrideOptions().forEach { choice ->
                                             DropdownMenuItem(text = { Text(GlobalVideoQuality.display(choice)) },
-                                                trailingIcon = { if (GlobalVideoQuality.height(choice) == appliedQualityPreference) Icon(Icons.Default.Check, "Selected") },
-                                                onClick = { showQualityMenu = false; switchQuality(GlobalVideoQuality.height(choice)) })
+                                                trailingIcon = { if (choice != GlobalVideoQuality.INHERIT && GlobalVideoQuality.height(choice) == appliedQualityPreference) Icon(Icons.Default.Check, "Selected") },
+                                                onClick = { showQualityMenu = false; switchQuality(if(choice==GlobalVideoQuality.INHERIT)null else GlobalVideoQuality.height(choice)) })
                                         }
                                     }
                                 }
@@ -5881,9 +5885,9 @@ private fun PlayerSettingsDialog(
                 HorizontalDivider()
                 CompactQualityDropdown(
                     selected = if (autoQuality) "Auto" else currentQuality,
-                    options = GlobalVideoQuality.options,
-                    label = "App-wide video quality", display = GlobalVideoQuality::display,
-                    onSelect = { onQuality(GlobalVideoQuality.height(it)) }
+                    options = GlobalVideoQuality.overrideOptions(),
+                    label = "Playback quality", display = GlobalVideoQuality::display,
+                    onSelect = { onQuality(if(it==GlobalVideoQuality.INHERIT)null else GlobalVideoQuality.height(it)) }
                 )
 
                 Text("Video size / aspect", fontWeight = FontWeight.Bold)

@@ -86,7 +86,7 @@ fun DownloadsScreen(
     var confirmDeleteAll by rememberSaveable { mutableStateOf(false) }
     var selectedFileIds by remember { mutableStateOf(setOf<String>()) }
     var confirmDeleteFiles by remember { mutableStateOf(setOf<String>()) }
-    var vaultListView by rememberSaveable(profile.name) { mutableStateOf(InterfaceDetails.of(profile.name).initialList) }
+    var vaultListView by rememberSaveable("r23-list-default",profile.name) { mutableStateOf(true) }
     val landscapeVault = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     var librarySearch by rememberSaveable { mutableStateOf("") }
     var librarySort by rememberSaveable { mutableStateOf("Newest") }
@@ -101,7 +101,7 @@ fun DownloadsScreen(
             else -> selectedTaskIds = emptySet()
         }
     }
-    var queueListView by rememberSaveable { mutableStateOf(false) }
+    var queueListView by rememberSaveable("r23-list-default",profile.name) { mutableStateOf(true) }
     var finishedActionsOpen by rememberSaveable { mutableStateOf(false) }
     var showNewDownload by rememberSaveable { mutableStateOf(false) }
     var confirmClearHistory by rememberSaveable { mutableStateOf(false) }

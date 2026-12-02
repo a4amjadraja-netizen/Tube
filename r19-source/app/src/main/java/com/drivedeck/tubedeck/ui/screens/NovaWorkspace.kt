@@ -60,6 +60,7 @@ internal fun NovaWorkspace(
     val laterIds = remember(library.later) { library.later.map { it.videoId }.toSet() }
     var pinEditor by rememberSaveable { mutableStateOf(false) }
     var pinDraft by rememberSaveable { mutableStateOf("") }
+    var listView by rememberSaveable("r23-list-default") { mutableStateOf(true) }
     var collection by rememberSaveable { mutableStateOf("Relevant") }
     val collections = listOf("Relevant" to recommended,"History" to history,"Trending" to trending,"Live" to live,"Watch later" to library.later)
     val chosen = collections.firstOrNull { it.first == collection } ?: collections.first()
@@ -73,7 +74,7 @@ internal fun NovaWorkspace(
         dismissButton={TextButton(onClick={pinEditor=false}){Text("Cancel")}})
     BoxWithConstraints(modifier.fillMaxSize().background(NovaInk).testTag("nova_workspace")) {
         val wide = NovaPolicy.wide(maxWidth.value.toInt(),maxHeight.value.toInt())
-        val columns = if(layout.name=="Lite") 1 else NovaPolicy.columns(maxWidth.value.toInt())
+        val columns = if(listView) 1 else NovaPolicy.columns(maxWidth.value.toInt()).coerceAtLeast(2)
         val resultRows = remember(results, columns) { results.chunked(columns) }
         val collectionRows = remember(chosen.second, columns) { chosen.second.chunked(columns) }
         LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(layout.gap.dp),verticalArrangement=Arrangement.spacedBy(layout.gap.dp)) {
@@ -83,6 +84,7 @@ internal fun NovaWorkspace(
                         Text("N O V A  /  "+layout.name.uppercase(),color=NovaLime,fontFamily=FontFamily.Monospace,fontSize=10.sp,letterSpacing=1.sp)
                         Text(if(resultQuery.isNotBlank()) "Explore" else "Your orbit",color=NovaPaper,fontSize=if(wide) 25.sp else 30.sp,fontWeight=FontWeight.Bold)
                     }
+                    IconButton(onClick={listView=!listView}) { Icon(if(listView)Icons.Default.GridView else Icons.Default.ViewList,if(listView)"Switch to tiles" else "Switch to list",tint=NovaLime) }
                     IconButton(onClick=refresh) { Icon(Icons.Default.Refresh,"Refresh workspace",tint=NovaMuted) }
                     GoogleAccountButton(account=account,onClick=onAccount)
                 }
@@ -99,7 +101,7 @@ internal fun NovaWorkspace(
                     }
                     if(resultStatus.isNotBlank()) Text(resultStatus,color=NovaMuted,fontSize=12.sp)
                 }
-                items(resultRows) { row -> NovaTileRow(row,columns,play,laterIds,store::toggleLater) }
+                items(resultRows) { row -> NovaTileRow(row,columns,play,laterIds,store::toggleLater,listView) }
                 item("result_more") {
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                         if(moreResults) OutlinedButton(onClick=loadResults){Text("Load more")}
@@ -131,7 +133,7 @@ internal fun NovaWorkspace(
                         NovaMetric("03 / OFFLINE",offline.size.toString(),Modifier.weight(1f),openDownloads)
                     }
                 }
-                item("spotlight") {
+                if(!listView) item("spotlight") {
                     if(wide && layout.name!="Lite") Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(layout.gap.dp),verticalAlignment=Alignment.CenterVertically) {
                         NovaSpotlight(feature,play,Modifier.weight(1.65f))
                         Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(7.dp)) {
@@ -158,7 +160,7 @@ internal fun NovaWorkspace(
                     }
                     if(chosen.second.isEmpty()) Text(if(collection in loading) "Loading…" else "Nothing here yet. Search to discover something new.",color=NovaMuted,fontSize=13.sp)
                 }
-                items(collectionRows) { row -> NovaTileRow(row,columns,play,laterIds,store::toggleLater) }
+                items(collectionRows) { row -> NovaTileRow(row,columns,play,laterIds,store::toggleLater,listView) }
                 if(collection!="Live" && collection!="Watch later" && collection !in exhausted) item("more") {
                     OutlinedButton(onClick={loadFeed(collection)},enabled=collection !in loading,modifier=Modifier.fillMaxWidth()) { Text(if(collection in loading)"Loading…" else "Load more "+collection.lowercase()) }
                 }
@@ -207,11 +209,11 @@ internal fun NovaWorkspace(
         if(video!=null) Text(video.channelTitle,color=NovaMuted,fontSize=12.sp,modifier=Modifier.padding(start=12.dp,bottom=12.dp))
     }
 }
-@Composable private fun NovaTileRow(row:List<HomeVideo>,columns:Int,play:(HomeVideo)->Unit,saved:Set<String>,toggle:(HomeVideo)->Unit) {
+@Composable private fun NovaTileRow(row:List<HomeVideo>,columns:Int,play:(HomeVideo)->Unit,saved:Set<String>,toggle:(HomeVideo)->Unit,listView:Boolean) {
     val layout=LocalNovaDesign.current.layout
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(layout.gap.dp),verticalAlignment=Alignment.Top) {
         row.forEach { video ->
-            if(layout.name=="Lite") {
+            if(listView) {
                 Row(Modifier.weight(1f).background(NovaPanel).tvInputHighlight().clickable{play(video)}.padding(6.dp),verticalAlignment=Alignment.CenterVertically) {
                     AsyncImage(model=video.thumbnailUrl,contentDescription=null,contentScale=ContentScale.Crop,modifier=Modifier.size(96.dp,54.dp).deckArtworkSource(video.thumbnailUrl))
                     Column(Modifier.weight(1f).padding(horizontal=8.dp)){Text(video.title,color=NovaPaper,fontSize=14.sp,softWrap=true);Text(video.channelTitle,color=NovaMuted,fontSize=11.sp)}

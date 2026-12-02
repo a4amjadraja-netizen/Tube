@@ -1,4 +1,4 @@
-name: MyTube R22 consolidated candidate
+name: MyTube R23 list defaults and quality overrides
 on:
   push:
     branches: [r19-premium-overhaul]
@@ -99,18 +99,18 @@ jobs:
           if-no-files-found: error
       - name: Package matching source
         run: |
-          git archive --format=zip --output=MyTube-R22-Source.zip HEAD r19-source .github
+          git archive --format=zip --output=MyTube-R23-Source.zip HEAD r19-source .github
       - uses: actions/upload-artifact@v4
         with:
-          name: MyTube-R22-Source
-          path: MyTube-R22-Source.zip
+          name: MyTube-R23-Source
+          path: MyTube-R23-Source.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: MyTube-R22-ARM64
+          name: MyTube-R23-ARM64
           path: dist/app-arm64-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: MyTube-R22-Universal
+          name: MyTube-R23-Universal
           path: dist/app-universal-debug.apk
   emulator-visual:
     needs: build

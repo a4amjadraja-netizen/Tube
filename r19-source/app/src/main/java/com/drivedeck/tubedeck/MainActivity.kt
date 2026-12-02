@@ -1519,7 +1519,7 @@ class MainActivity : ComponentActivity() {
                                                 repository.settings.value.copy(playbackContinuationMode = mode)
                                             )
                                         },
-                                        preferredPlaybackQualityHeight = settings.preferredPlaybackQualityHeight,
+                                        preferredPlaybackQualityHeight = settings.effectivePlaybackQualityHeight,
                                         preferredPlaybackSpeed = settings.preferredPlaybackSpeed,
                                         seekIntervalSeconds = settings.seekIntervalSeconds,
                                         autoRotatePlayback = settings.autoRotatePlayback,
@@ -1539,8 +1539,7 @@ class MainActivity : ComponentActivity() {
                                             repository.updateSettings(
                                                 latest.copy(
                                                     preferredPlaybackSpeed = speed.coerceIn(0.25f, 5.0f),
-                                                    preferredPlaybackQualityHeight = qualityHeight.coerceAtLeast(0),
-                                                    seekIntervalSeconds = seekSeconds.coerceIn(5, 60)
+                                                                        seekIntervalSeconds = seekSeconds.coerceIn(5, 60)
                                                 )
                                             )
                                         },

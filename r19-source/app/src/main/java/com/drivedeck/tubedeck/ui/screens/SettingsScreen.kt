@@ -122,6 +122,11 @@ fun SettingsScreen(
     var xyAutoCompatibilityMode by remember { mutableStateOf(currentSettings.xyAutoCompatibilityMode) }
     var forceTvNavigation by remember { mutableStateOf(currentSettings.forceTvNavigation) }
     var preferredPlaybackQualityHeight by remember { mutableIntStateOf(currentSettings.preferredPlaybackQualityHeight) }
+    var playbackOverride by remember { mutableStateOf(currentSettings.playbackQualityOverride) }
+    var instantOverride by remember { mutableStateOf(currentSettings.instantQualityOverride) }
+    var customOverride by remember { mutableStateOf(currentSettings.customQualityOverride) }
+    var playlistOverride by remember { mutableStateOf(currentSettings.playlistQualityOverride) }
+    var autoSaveOverride by remember { mutableStateOf(currentSettings.autoSaveQualityOverride) }
     var preferredPlaybackSpeed by remember { mutableFloatStateOf(currentSettings.preferredPlaybackSpeed.coerceIn(0.25f, 5.0f)) }
     var seekIntervalSeconds by remember { mutableIntStateOf(currentSettings.seekIntervalSeconds.coerceIn(5, 60)) }
     
@@ -208,6 +213,8 @@ fun SettingsScreen(
                             xyAutoCompatibilityMode = xyAutoCompatibilityMode,
                             forceTvNavigation = forceTvNavigation,
                             preferredPlaybackQualityHeight = preferredPlaybackQualityHeight,
+                            playbackQualityOverride=playbackOverride, instantQualityOverride=instantOverride,
+                            customQualityOverride=customOverride, playlistQualityOverride=playlistOverride,autoSaveQualityOverride=autoSaveOverride,
                             preferredPlaybackSpeed = preferredPlaybackSpeed,
                             seekIntervalSeconds = seekIntervalSeconds,
                             autoRotatePlayback = autoRotatePlayback,
@@ -279,6 +286,7 @@ fun SettingsScreen(
 
     val qualities = GlobalVideoQuality.options
     LaunchedEffect(currentSettings.preferredPlaybackQualityHeight) { preferredPlaybackQualityHeight = currentSettings.preferredPlaybackQualityHeight }
+    fun resetQualityOverrides() { playbackOverride=GlobalVideoQuality.INHERIT;instantOverride=GlobalVideoQuality.INHERIT;customOverride=GlobalVideoQuality.INHERIT;playlistOverride=GlobalVideoQuality.INHERIT;autoSaveOverride=GlobalVideoQuality.INHERIT }
 
     if (showClearWatchHistoryConfirm) {
         AlertDialog(
@@ -858,7 +866,7 @@ fun SettingsScreen(
                     excludeNewsFromAutoSave = it
                 }
                 Text(
-                    "Automatic saving uses the app-wide video quality. Existing downloads and audio-only files are unaffected.",
+                    "Automatic saving follows its individual quality setting or the app-wide default. Existing downloads and audio-only files are unaffected.",
                     color = TubeDeckTextSecondary,
                     fontSize = 11.sp
                 )
@@ -866,10 +874,20 @@ fun SettingsScreen(
 
             SettingsCard(title = "Video Quality · App-wide") {
                 CompactQualityDropdown(selected = GlobalVideoQuality.label(preferredPlaybackQualityHeight),
-                    onSelect = { preferredPlaybackQualityHeight = GlobalVideoQuality.height(it) }, options = qualities,
+                    onSelect = { preferredPlaybackQualityHeight = GlobalVideoQuality.height(it); resetQualityOverrides() }, options = qualities,
                     label = "All video quality", display = GlobalVideoQuality::display)
-                Text("Applies to playback, instant, custom, playlist and automatic video downloads. Auto adapts playback to bandwidth and downloads to 1080p on unmetered networks or 360p on metered networks. Fixed quality is a requested maximum; availability and hardware safety still apply.", color = TubeDeckTextSecondary, fontSize = 12.sp)
+                Text("Selecting an app-wide quality resets all individual overrides. Auto adapts playback to bandwidth and downloads to 1080p on unmetered networks or 360p on metered networks. Fixed quality is a requested maximum; availability and hardware safety still apply.", color = TubeDeckTextSecondary, fontSize = 12.sp)
+                TextButton(onClick={resetQualityOverrides()}) { Text("Apply app-wide quality to all") }
                 Text("Audio-only and existing offline files are unchanged. Web video providers may ignore quality requests.", color = TubeDeckTextSecondary, fontSize = 12.sp)
+            }
+            SettingsCard(title = "Individual video quality") {
+                Text("Choose a separate preference for each activity, or follow the app-wide setting.",color=TubeDeckTextSecondary,fontSize=12.sp)
+                val overrides=GlobalVideoQuality.overrideOptions()
+                CompactQualityDropdown(selected=playbackOverride,options=overrides,onSelect={playbackOverride=it},label="Video playback",display=GlobalVideoQuality::display)
+                CompactQualityDropdown(selected=instantOverride,options=overrides,onSelect={instantOverride=it},label="Instant download",display=GlobalVideoQuality::display)
+                CompactQualityDropdown(selected=customOverride,options=overrides,onSelect={customOverride=it},label="Custom download",display=GlobalVideoQuality::display)
+                CompactQualityDropdown(selected=playlistOverride,options=overrides,onSelect={playlistOverride=it},label="Playlist / Mix",display=GlobalVideoQuality::display)
+                CompactQualityDropdown(selected=autoSaveOverride,options=overrides,onSelect={autoSaveOverride=it},label="Automatic offline saving",display=GlobalVideoQuality::display)
             }
             SettingsCard(title = "Download modes") {
                 Text("Instant download", fontWeight = FontWeight.SemiBold)
@@ -1266,7 +1284,7 @@ private fun SettingsCard(title: String, content: @Composable ColumnScope.() -> U
     val profile = LocalDeckThemeProfile.current
     val identity=StandardIdentities.of(profile.name)
     val shape = RoundedCornerShape(profile.cornerRadiusDp.dp)
-    var expanded by rememberSaveable(title) { mutableStateOf(title == "Theme Studio · Appearance" || title == "Home layout" || title == "Video Quality · App-wide" || title == "Interface mode") }
+    var expanded by rememberSaveable(title) { mutableStateOf(title == "Theme Studio · Appearance" || title == "Home layout" || title == "Video Quality · App-wide" || title == "Individual video quality" || title == "Interface mode") }
     val motion = LocalDeckVisuals.current.motion
     val surface = when (profile.homeLayout) {
         DeckHomeLayout.TV_SHELVES -> TubeDeckSurface

@@ -146,7 +146,7 @@ fun DriveDeckScreen(
     val homeLazyState = rememberLazyListState()
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     // Theme is a third, explicit composition. List and Tiles remain strict overrides.
-    var homeViewMode by rememberSaveable(viewStateKey, deckTheme.name) { mutableStateOf("Theme") }
+    var homeViewMode by rememberSaveable("r23-list-default",viewStateKey, deckTheme.name) { mutableStateOf("List") }
     val themedHome = homeViewMode == "Theme" && !playlistMode
     val listView = homeViewMode == "List" || (homeViewMode == "Theme" &&
         (deckTheme.homeLayout == DeckHomeLayout.FEED_COLUMNS ||
@@ -219,7 +219,7 @@ fun DriveDeckScreen(
                 !liveActive && videoSearchCanLoadMore, onLoadMoreVideoSearch,
                 emptyList(), onPlayOffline, onOpenDownloads, onRefreshFeed, onClearHistory,
                 onLoadMoreHomeFeed, moreFeedsLoading, moreFeedsExhausted, moreFeedsPageVersion,
-                onOpenVideo, { homeViewMode = it }, modifier, mobile = true)
+                onOpenVideo, { homeViewMode = it }, modifier, mobile = true, viewMode=homeViewMode)
         }
         return
     }
@@ -239,7 +239,7 @@ fun DriveDeckScreen(
             !liveSearchActive && videoSearchCanLoadMore, onLoadMoreVideoSearch,
             if (offlineEnabled) localVideos else emptyList(), onPlayOffline, onOpenDownloads,
             onRefreshFeed, onClearHistory, onLoadMoreHomeFeed, moreFeedsLoading, moreFeedsExhausted,
-            moreFeedsPageVersion, onOpenVideo, { homeViewMode = it }, modifier, mobile = deckTheme.name == "YouTube Classic")
+            moreFeedsPageVersion, onOpenVideo, { homeViewMode = it }, modifier, mobile = deckTheme.name == "YouTube Classic", viewMode=homeViewMode)
         return
     }
 

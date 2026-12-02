@@ -71,7 +71,9 @@ fun DownloadModal(
     val globalQuality = com.drivedeck.tubedeck.data.model.GlobalVideoQuality
     val qualityRepository = com.drivedeck.tubedeck.data.repository.TubeDeckRepository.get(androidx.compose.ui.platform.LocalContext.current)
     val qualitySettings by qualityRepository.settings.collectAsState()
-    val selectedQuality = globalQuality.label(qualitySettings.preferredPlaybackQualityHeight)
+    var oneTimeQuality by rememberSaveable(initialUrl,isPlaylist) { mutableStateOf<String?>(null) }
+    val savedQuality=if(isPlaylist)qualitySettings.playlistQualityOverride else qualitySettings.customQualityOverride
+    val selectedQuality=oneTimeQuality ?: savedQuality
     var playlistItems by remember { mutableStateOf(emptyList<PlaylistItem>()) }
     var playlistCandidates by remember(urlText) { mutableStateOf(emptyList<PlaylistCandidate>()) }
     var activePlaylistUrl by remember(urlText) { mutableStateOf("") }
@@ -212,9 +214,9 @@ fun DownloadModal(
 
                 // Keep available resolutions in a compact menu, not an always-visible grid.
                 if (selectedMode == DownloadMode.VIDEO) {
-                    CompactQualityDropdown(selected = selectedQuality, options = globalQuality.options,
-                        onSelect = qualityRepository::setGlobalVideoQuality, label = "App-wide video quality", display = globalQuality::display)
-                    Text("Changes playback and all future video downloads.", color = TubeDeckTextSecondary, fontSize = 12.sp)
+                    CompactQualityDropdown(selected = selectedQuality, options = globalQuality.overrideOptions(),
+                        onSelect = { oneTimeQuality=it }, label = if(isPlaylist)"This playlist quality" else "This download quality", display = globalQuality::display)
+                    Text("This selection applies only to this download. App-wide and individual defaults remain unchanged.", color = TubeDeckTextSecondary, fontSize = 12.sp)
                 } else Text("Audio-only · best available audio", color = TubeDeckTextSecondary, fontSize = 12.sp)
 
                 if (isPlaylist) {

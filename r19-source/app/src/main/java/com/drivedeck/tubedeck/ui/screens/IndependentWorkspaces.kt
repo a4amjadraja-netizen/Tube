@@ -54,6 +54,7 @@ internal fun IndependentWorkspace(
     val feeds = remember(history,recommended,trending,live) {
         listOf("Relevant" to recommended,"History" to history,"Trending" to trending,"Live" to live)
     }
+    var listView by rememberSaveable("r23-list-default",mode) { mutableStateOf(true) }
     var selected by rememberSaveable(mode) { mutableStateOf("Relevant") }
     var searchOpen by rememberSaveable(mode) { mutableStateOf(false) }
     val searching = resultQuery.isNotBlank()
@@ -61,6 +62,7 @@ internal fun IndependentWorkspace(
     val spotlight = remember(recommended,history,trending,live) {
         recommended.firstOrNull() ?: history.firstOrNull() ?: trending.firstOrNull() ?: live.firstOrNull()
     }
+    @Composable fun ViewToggle() { IconButton(onClick={listView=!listView}) { Icon(if(listView)Icons.Default.GridView else Icons.Default.ViewList,if(listView)"Switch to tiles" else "Switch to list") } }
     @Composable fun Search() {
         SearchAssistField(query=query,onQueryChange=onQuery,onSearch=onSearch,recentSearches=recent,
             onRemoveRecentSearch=removeRecent,onClearRecentSearches=clearRecent,
@@ -107,6 +109,7 @@ internal fun IndependentWorkspace(
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     Text("AXIS",fontFamily=FontFamily.Monospace,fontWeight=FontWeight.Bold,fontSize=20.sp,color=TubeDeckActionText)
                     Spacer(Modifier.weight(1f))
+                    ViewToggle()
                     IconButton(onClick=refresh){Icon(Icons.Default.Refresh,"Refresh")}
                     GoogleAccountButton(account=account,onClick=onAccount)
                 }
@@ -130,7 +133,8 @@ internal fun IndependentWorkspace(
                             if(searching && resultStatus.isNotBlank())Text(resultStatus,color=TubeDeckTextSecondary,fontSize=12.sp)
                             if(videos.isEmpty())Text(if(selected in loading)"Loading…" else "No videos yet",color=TubeDeckTextSecondary)
                         }
-                        items(videos,key={it.videoId}) { video -> AxisVideoRow(video,play,intensity) }
+                        if(listView) items(videos,key={it.videoId}) { video -> AxisVideoRow(video,play,intensity) }
+                        else items(videos.chunked(if(wide)3 else 2)) { group -> Row(horizontalArrangement=Arrangement.spacedBy(gap)){ group.forEach { video -> Column(Modifier.weight(1f).clickable{play(video)}.background(TubeDeckSurface).padding(5.dp)){AsyncImage(model=video.thumbnailUrl,contentDescription=null,contentScale=ContentScale.Crop,modifier=Modifier.fillMaxWidth().aspectRatio(16f/9f));Text(video.title,softWrap=true)} };repeat((if(wide)3 else 2)-group.size){Spacer(Modifier.weight(1f))} } }
                         item("footer"){Footer()}
                         if(!searching && offline.isNotEmpty())item("offline"){OfflineShelf()}
                     }
@@ -146,12 +150,13 @@ internal fun IndependentWorkspace(
                             Text(if(searching)"Discover" else "The art of watching",fontFamily=FontFamily.Serif,fontSize=if(intensity=="Premium")30.sp else 23.sp,fontWeight=FontWeight.Bold)
                         }
                         IconButton(onClick={searchOpen=!searchOpen}){Icon(Icons.Default.Search,"Discover search")}
+                        ViewToggle()
                         IconButton(onClick=refresh){Icon(Icons.Default.Refresh,"Refresh")}
                         GoogleAccountButton(account=account,onClick=onAccount)
                     }
                     if(searchOpen || searching || query.isNotBlank()) Search()
                 }
-                if(!searching && spotlight!=null) item("cover") { AuraCover(spotlight,play,intensity) }
+                if(!listView && !searching && spotlight!=null) item("cover") { AuraCover(spotlight,play,intensity) }
                 item("section") {
                     if(!searching)FeedButtons(false)
                     Row(verticalAlignment=Alignment.CenterVertically) {
@@ -162,7 +167,9 @@ internal fun IndependentWorkspace(
                     if(searching && resultStatus.isNotBlank())Text(resultStatus,color=TubeDeckTextSecondary)
                     if(videos.isEmpty())Text(if(selected in loading)"Loading…" else "Nothing here yet",color=TubeDeckTextSecondary)
                 }
-                items(rows.size) { index ->
+                if(listView) items(videos,key={it.videoId}) { video ->
+                    Row(Modifier.fillMaxWidth().clip(shape).background(TubeDeckSurface).clickable{play(video)}.padding(9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) { AsyncImage(model=video.thumbnailUrl,contentDescription=null,contentScale=ContentScale.Crop,modifier=Modifier.size(112.dp,64.dp).clip(shape));Column(Modifier.weight(1f)){Text(video.title,fontFamily=FontFamily.Serif,fontSize=17.sp,softWrap=true);Text(video.channelTitle,color=TubeDeckTextSecondary,fontSize=11.sp)};Icon(Icons.Default.PlayCircle,"Play",tint=TubeDeckActionText) }
+                } else items(rows.size) { index ->
                     val row=rows[index]
                     if(index%3==2 && intensity!="Lite") {
                         Column(verticalArrangement=Arrangement.spacedBy(gap)) { row.forEach { AxisVideoRow(it,play,"Balanced") } }

@@ -202,7 +202,7 @@ fun BrowserScreen(
             "\n;window.__mytubeWatchR9 && window.__mytubeWatchR9.configure($wideDesktop);"
     }
     val currentDesktopViewScript by rememberUpdatedState(desktopViewScript)
-    val globalQualityScript = com.drivedeck.tubedeck.data.model.GlobalVideoQuality.webScript(settings.preferredPlaybackQualityHeight)
+    val globalQualityScript = com.drivedeck.tubedeck.data.model.GlobalVideoQuality.webScript(settings.effectivePlaybackQualityHeight)
     val latestQualityScript by rememberUpdatedState(globalQualityScript)
 
     // Persistent WebView instance. A Chromium renderer crash makes its WebView permanently

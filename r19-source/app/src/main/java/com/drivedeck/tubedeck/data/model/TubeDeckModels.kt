@@ -171,8 +171,18 @@ data class TubeDeckSettings(
     val axisBackgroundArgb: Long = 0xFF101820L,
     val auraIntensity: String = "Balanced",
     val auraAccentArgb: Long = 0xFFE4B7D7L,
-    val auraBackgroundArgb: Long = 0xFF17121CL
-)
+    val auraBackgroundArgb: Long = 0xFF17121CL,
+    val playbackQualityOverride: String = GlobalVideoQuality.INHERIT,
+    val instantQualityOverride: String = GlobalVideoQuality.INHERIT,
+    val customQualityOverride: String = GlobalVideoQuality.INHERIT,
+    val playlistQualityOverride: String = GlobalVideoQuality.INHERIT,
+    val autoSaveQualityOverride: String = GlobalVideoQuality.INHERIT
+) {
+    val effectivePlaybackQualityHeight: Int get() = GlobalVideoQuality.effectiveHeight(preferredPlaybackQualityHeight,playbackQualityOverride)
+    fun withGlobalQuality(label:String):TubeDeckSettings = copy(preferredPlaybackQualityHeight=GlobalVideoQuality.height(label),
+        playbackQualityOverride=GlobalVideoQuality.INHERIT,instantQualityOverride=GlobalVideoQuality.INHERIT,
+        customQualityOverride=GlobalVideoQuality.INHERIT,playlistQualityOverride=GlobalVideoQuality.INHERIT,autoSaveQualityOverride=GlobalVideoQuality.INHERIT)
+}
 
 
 data class HomeVideo(

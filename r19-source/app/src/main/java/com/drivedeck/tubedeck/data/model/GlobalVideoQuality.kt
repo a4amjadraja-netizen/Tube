@@ -1,8 +1,13 @@
 package com.drivedeck.tubedeck.data.model
 
-/** One persisted preference, shared by all new video playback and downloads. */
+/** App-wide default plus independently selectable playback and download overrides. */
 object GlobalVideoQuality {
     const val BEST = Int.MAX_VALUE
+    const val INHERIT = "App-wide default"
+    fun overrideOptions(): List<String> = listOf(INHERIT) + options
+    fun normalizeOverride(label: String?): String = label?.takeIf { it in options } ?: INHERIT
+    fun effectiveHeight(global: Int, override: String?): Int = if(normalizeOverride(override)==INHERIT)normalize(global) else height(override!!)
+    fun downloadOverride(global: Int, override: String?, unmetered: Boolean?): String = download(effectiveHeight(global,override),unmetered)
     val options = listOf("Auto","Best","4320p","2160p","1440p","1080p","720p","480p","360p","240p","144p")
     private val heights = listOf(144,240,360,480,720,1080,1440,2160,4320)
     fun normalize(height: Int): Int = if (height == BEST) BEST else if (height <= 0) 0 else heights.filter { it <= height }.maxOrNull() ?: 144

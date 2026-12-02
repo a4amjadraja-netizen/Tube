@@ -53,7 +53,7 @@ internal fun DesktopHome(
     refresh: () -> Unit, clearHistory: () -> Unit, loadMore: (String) -> Unit,
     loading: Set<String>, exhausted: Set<String>, versions: Map<String, Long>,
     open: (HomeVideo) -> Unit, onOtherView: (String) -> Unit,
-    modifier: Modifier = Modifier, mobile: Boolean = false
+    modifier: Modifier = Modifier, mobile: Boolean = false, viewMode:String="List"
 ) {
     var category by rememberSaveable { mutableStateOf("All") }
     var menu by remember { mutableStateOf(false) }
@@ -138,7 +138,7 @@ internal fun DesktopHome(
                 if (!showField) Spacer(Modifier.weight(1f))
                 SearchAssistField(query, changeQuery, execute, recent, removeRecent, clearRecent,
                     iconOnly = !showField, modifier = if (showField) Modifier.weight(1f) else Modifier.size(48.dp))
-                if (!searching || inline) {
+                if (!searching || inline || viewMode!="Theme") {
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Feed options") }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -176,9 +176,9 @@ internal fun DesktopHome(
                 }
             } else {
                 val waiting = if (searching) searchStatus == "Loading" else if (active == "Live") liveStatus == "Loading" else sourceFeeds.any { it.first in loading }
-                LazyVerticalGrid(columns = GridCells.Fixed(if (searching) 1 else columns), state = gridState, modifier = Modifier.weight(1f).fillMaxWidth(),
+                LazyVerticalGrid(columns = GridCells.Fixed(if (viewMode=="List" || (searching && viewMode=="Theme")) 1 else columns), state = gridState, modifier = Modifier.weight(1f).fillMaxWidth(),
                     contentPadding = PaddingValues(start = if (mobile && (if (searching) viewportWidth < 560.dp else columns == 1)) 0.dp else 12.dp, end = if (mobile && (if (searching) viewportWidth < 560.dp else columns == 1)) 0.dp else 12.dp, top = 8.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(if (deckProfile.name.startsWith("YouTube")) 16.dp else gap), verticalArrangement = Arrangement.spacedBy(if (deckProfile.name.startsWith("YouTube")) (if (mobile) 24.dp else 22.dp) else gap + 6.dp)) {
-                    items(videos, key = { it.videoId }) { video -> DesktopVideoCard(video, searching && SearchLayoutPolicy.horizontalResults(viewportWidth.value.toInt()), mobile && (if (searching) viewportWidth < 560.dp else columns == 1), searchResult = searching) { open(video) } }
+                    items(videos, key = { it.videoId }) { video -> DesktopVideoCard(video, viewMode=="List" || (viewMode=="Theme" && searching && SearchLayoutPolicy.horizontalResults(viewportWidth.value.toInt())), mobile && (if (searching) viewportWidth < 560.dp else columns == 1), searchResult = searching) { open(video) } }
                     if (waiting && videos.isEmpty()) items(if (searching) 2 else columns * 2) { DeckLoadingCard() }
                     else if (waiting) item(span = { GridItemSpan(maxLineSpan) }) { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                     if (searching && searchCanLoadMore && !waiting) item(span = { GridItemSpan(maxLineSpan) }) {
