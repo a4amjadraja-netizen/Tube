@@ -7,10 +7,12 @@ import android.view.PixelCopy
 import android.view.SurfaceView
 import android.view.TextureView
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
 import androidx.media3.ui.PlayerView
+import com.drivedeck.tubedeck.ui.theme.LocalDeckVisuals
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -31,7 +33,13 @@ internal fun rememberDeckAmbientFrame(view: PlayerView?, enabled: Boolean, perfo
         }
     }
     val target = sample ?: Color.Black
-    val animated by animateColorAsState(target, animationSpec = tween(450), label = "video ambient")
+    // Reduced-motion is a real opt-out: keep frame sampling, but apply new tints immediately.
+    val motionEnabled = LocalDeckVisuals.current.motion
+    val animated by animateColorAsState(
+        target,
+        animationSpec = if (motionEnabled) tween(450) else snap(),
+        label = "video ambient"
+    )
     return if (enabled && sample != null) animated else null
 }
 
