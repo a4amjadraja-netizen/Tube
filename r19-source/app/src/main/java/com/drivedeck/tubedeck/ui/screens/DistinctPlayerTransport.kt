@@ -35,8 +35,11 @@ import com.drivedeck.tubedeck.ui.theme.*
     val view=LocalView.current
     val hapticsEnabled=LocalDeckVisuals.current.haptics
     fun tap(action:()->Unit) {
-        if(hapticsEnabled) if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-        else view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        if (hapticsEnabled) {
+            val feedback = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1)
+                HapticFeedbackConstants.KEYBOARD_TAP else HapticFeedbackConstants.VIRTUAL_KEY
+            view.performHapticFeedback(feedback)
+        }
         action()
     }
     val size=if(compact)44.dp else 52.dp
